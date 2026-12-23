@@ -115,10 +115,24 @@ internal static class PartialDateFormatter
         return result.ToString();
     }
 
+    // Spaces, commas (Latin, Arabic, Chinese, Japanese and Burmese) and opening brackets.
+    private static readonly char[] WeekdayJoiners = [' ', '\u00A0', '\u202F', ',', '\u060C', '\u3001', '\uFF0C', '\u104A', '(', '\uFF08'];
+
     private static string WithoutWeekday(string pattern)
     {
         var (fields, literals) = Tokenise(pattern);
-        return StripMissing(fields, literals, fields.ConvertAll(field => !field.StartsWith("ddd", StringComparison.Ordinal)));
+        if (fields.Count > 1 && IsWeekday(fields[^1]))
+        {
+            // Only the text that joins the weekday on goes with it. The rest belongs to the date, such as the last . in
+            // Hungarian's "yyyy. MMMM d., dddd".
+            fields.RemoveAt(fields.Count - 1);
+            literals.RemoveAt(literals.Count - 1);
+            literals[^1] = literals[^1].TrimEnd(WeekdayJoiners);
+        }
+
+        return StripMissing(fields, literals, fields.ConvertAll(field => !IsWeekday(field)));
+
+        static bool IsWeekday(string field) => field.StartsWith("ddd", StringComparison.Ordinal);
     }
 
     private static string StripMissing(List<string> fields, List<string> literals, List<bool> isKept)
