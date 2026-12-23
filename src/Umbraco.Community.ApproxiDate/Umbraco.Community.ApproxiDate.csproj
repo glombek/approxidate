@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbraco.Community.ApproxiDate.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The client source isn't part of the package; its build output in wwwroot is -->
     <Content Remove="Client/**" />
     <None Remove="Client/**" />
