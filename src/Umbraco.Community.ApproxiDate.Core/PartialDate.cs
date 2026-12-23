@@ -197,18 +197,28 @@ public readonly partial struct PartialDate : IEquatable<PartialDate>, IComparabl
     public static bool operator !=(PartialDate left, PartialDate right) => !left.Equals(right);
 
     /// <summary>
-    /// Whether this starts before the other. Compares moments if both offsets are known, and otherwise the dates and
-    /// times as written.
+    /// Whether this is over before the other starts. Compares moments if both offsets are known, and otherwise the dates
+    /// and times as written.
     /// </summary>
-    internal bool StartsBefore(PartialDate other) =>
+    internal bool EndsBefore(PartialDate other) =>
         Offset is not null && other.Offset is not null
-            ? SortTicks < other.SortTicks
-            : LocalTicks < other.LocalTicks;
+            ? SortTicks < other.SortTicks // Only times have offsets, and a time ends when it starts.
+            : LocalEndTicks < other.LocalTicks;
 
     // Worked out from the parts rather than a .NET date type, which couldn't hold a BCE year (#6).
-    private long LocalTicks => (DaysFromCivil(Year, Month ?? 1, Day ?? 1) * TimeSpan.TicksPerDay) + (Time?.Ticks ?? 0);
+    private long LocalTicks => StartOfDay(Year, Month ?? 1, Day ?? 1) + (Time?.Ticks ?? 0);
+
+    private long LocalEndTicks => Specificity switch
+    {
+        DateSpecificity.Year => StartOfDay(Year + 1, 1, 1) - 1,
+        DateSpecificity.Month => (Month == 12 ? StartOfDay(Year + 1, 1, 1) : StartOfDay(Year, Month!.Value + 1, 1)) - 1,
+        DateSpecificity.Day => LocalTicks + TimeSpan.TicksPerDay - 1,
+        _ => LocalTicks,
+    };
 
     private long SortTicks => LocalTicks - (Offset?.Ticks ?? 0);
+
+    private static long StartOfDay(int year, int month, int day) => DaysFromCivil(year, month, day) * TimeSpan.TicksPerDay;
 
     /// <summary>Counts the days since 1 March in year 0 of the Gregorian calendar.</summary>
     private static long DaysFromCivil(int year, int month, int day)

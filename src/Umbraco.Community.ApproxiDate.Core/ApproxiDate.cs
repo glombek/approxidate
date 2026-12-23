@@ -9,10 +9,10 @@ namespace Umbraco.Community.ApproxiDate;
 public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
 {
     /// <summary>Creates a single date, or a range if <paramref name="to"/> is given.</summary>
-    /// <exception cref="ArgumentException"><paramref name="to"/> starts before <paramref name="from"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="to"/> is over before <paramref name="from"/> starts.</exception>
     public ApproxiDate(PartialDate from, PartialDate? to = null)
     {
-        if (to is { } end && end.StartsBefore(from))
+        if (to is { } end && end.EndsBefore(from))
         {
             throw new ArgumentException("The end of a range can't be before its start.", nameof(to));
         }
@@ -138,7 +138,7 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
             }
         }
 
-        if (dates.Length == 2 && dates[1].StartsBefore(dates[0]))
+        if (dates.Length == 2 && dates[1].EndsBefore(dates[0]))
         {
             error = "The end of a range can't be before its start.";
             return false;

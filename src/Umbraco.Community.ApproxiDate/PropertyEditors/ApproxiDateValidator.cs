@@ -6,7 +6,7 @@ using Umbraco.Cms.Core.Serialization;
 namespace Umbraco.Community.ApproxiDate.PropertyEditors;
 
 /// <summary>
-/// Checks that a value is a real date, or a range that doesn't end before it starts.
+/// Checks that a value is a real date, or a range whose end isn't over before its start.
 /// </summary>
 internal sealed class ApproxiDateValidator(IJsonSerializer jsonSerializer) : IValueValidator
 {

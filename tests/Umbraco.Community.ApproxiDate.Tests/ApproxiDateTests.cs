@@ -43,7 +43,10 @@ public class ApproxiDateTests
     [InlineData("""["2018",""]""", "'' isn't a valid date.")]
     [InlineData("""["2016","2017","2018"]""", "A range can only have a start and an end.")]
     [InlineData("""["2018","2015"]""", "The end of a range can't be before its start.")]
-    [InlineData("""["2018-03","2018"]""", "The end of a range can't be before its start.")]
+    [InlineData("""["2018-03","2018-02"]""", "The end of a range can't be before its start.")]
+    [InlineData("""["2019-01","2018-12"]""", "The end of a range can't be before its start.")]
+    [InlineData("""["2018-03-02","2018-03-01"]""", "The end of a range can't be before its start.")]
+    [InlineData("""["2018-03-02T00:00","2018-03-01"]""", "The end of a range can't be before its start.")]
     [InlineData("""["2020-07-25T14:30Z","2020-07-25T14:30+01:00"]""", "The end of a range can't be before its start.")]
     public void Invalid_json_is_rejected_with_a_reason(string json, string expected)
     {
@@ -54,6 +57,12 @@ public class ApproxiDateTests
 
     [Theory]
     [InlineData("2018", "2018-03")]
+    [InlineData("2018-03", "2018")]
+    [InlineData("2018-12-31T23:59", "2018")]
+    [InlineData("2018-12-31", "2018-12")]
+    [InlineData("2020-02-29", "2020-02")]
+    [InlineData("2018-03-01T23:59", "2018-03-01")]
+    [InlineData("9999-12-31", "9999")]
     [InlineData("2020-07-25", "2020-07-25T00:30+01:00")]
     [InlineData("2020-07-25T14:30", "2020-07-25T14:30+01:00")]
     public void A_range_can_mix_specificities_and_offsets(string from, string to) =>
