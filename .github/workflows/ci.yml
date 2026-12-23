@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CLIENT: src/Umbraco.Community.ApproxiDate/Client
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ env.CLIENT }}/package-lock.json
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build client
+        working-directory: ${{ env.CLIENT }}
+        run: |
+          npm ci
+          npm run build
+
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+      - run: dotnet pack -c Release --no-build -o artifacts
+
+      - name: Type-check client against Umbraco 19
+        working-directory: ${{ env.CLIENT }}
+        run: |
+          npm install --no-save @umbraco-cms/backoffice@19.0.0
+          npm run typecheck

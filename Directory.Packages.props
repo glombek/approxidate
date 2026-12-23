@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!--
+    UmbracoMinimumVersion: the oldest version the package supports on each framework, and what it compiles against.
+    UmbracoDemoVersion: what the demo site runs. Override with -p:UmbracoDemoVersion=x.y.z to try another version.
+  -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <UmbracoMinimumVersion>17.0.0</UmbracoMinimumVersion>
+    <UmbracoDemoVersion Condition="'$(UmbracoDemoVersion)' == ''">17.9.0</UmbracoDemoVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <UmbracoMinimumVersion>19.0.0</UmbracoMinimumVersion>
+    <UmbracoDemoVersion Condition="'$(UmbracoDemoVersion)' == ''">19.0.0</UmbracoDemoVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Umbraco.Cms" Version="$(UmbracoDemoVersion)" />
+    <PackageVersion Include="Umbraco.Cms.Core" Version="$(UmbracoMinimumVersion)" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

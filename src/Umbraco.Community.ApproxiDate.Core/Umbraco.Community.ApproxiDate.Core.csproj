@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Umbraco.Community.ApproxiDate</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>The approximate date model used by Umbraco.Community.ApproxiDate. Has no dependency on Umbraco.</Description>
+  </PropertyGroup>
+</Project>
