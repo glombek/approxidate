@@ -30,8 +30,34 @@ public class PackageTranslationsTests
     [InlineData("it-IT", "c. {0}")] // Has a language file, but not this text
     [InlineData("es-ES", null)]
     [InlineData("", null)]
-    public void Finds_the_closest_usable_circa_format(string culture, string? expected) =>
-        Assert.Equal(expected, _translations.FindCircaFormat(CultureInfo.GetCultureInfo(culture)));
+    public void Finds_the_closest_usable_circa_format(string culture, string? expected)
+    {
+        Assert.Equal(expected, _translations.FindCircaFormat(CultureInfo.GetCultureInfo(culture), showsDay: false));
+
+        // None of these have their own text for a day.
+        Assert.Equal(expected, _translations.FindCircaFormat(CultureInfo.GetCultureInfo(culture), showsDay: true));
+    }
+
+    [Theory]
+    [InlineData("fr-FR", "vers le {0}")]
+    [InlineData("fr-CA", "vers le {0}")]
+    [InlineData("en-US", "on or about {0}")]
+    [InlineData("ja-JP", "{0}頃")] // Its own circa, not the English circaDay
+    [InlineData("de-DE", "ca. {0}")] // Its circaDay would lose the date
+    public void Finds_the_circa_format_for_a_day(string culture, string expected)
+    {
+        var translations = new PackageTranslations(new LocalizedTextService(
+            new Dictionary<CultureInfo, Lazy<XDocument>>
+            {
+                [CultureInfo.GetCultureInfo("en-US")] = Language("c. %0%", "on or about %0%"),
+                [CultureInfo.GetCultureInfo("fr")] = Language("vers %0%", "vers le %0%"),
+                [CultureInfo.GetCultureInfo("ja-JP")] = Language("%0%頃"),
+                [CultureInfo.GetCultureInfo("de-DE")] = Language("ca. %0%", "ca."),
+            },
+            NullLogger<LocalizedTextService>.Instance));
+
+        Assert.Equal(expected, translations.FindCircaFormat(CultureInfo.GetCultureInfo(culture), showsDay: true));
+    }
 
     [Theory]
     [InlineData("fr-CA", "« 2018-13 » (vers 2018-13)")]
@@ -55,6 +81,6 @@ public class PackageTranslationsTests
         }
     }
 
-    private static Lazy<XDocument> Language(string circa) =>
-        new(() => XDocument.Parse($"""<language><area alias="approxiDate"><key alias="circa">{circa}</key><key alias="invalidDate">« %0% » ({circa})</key></area></language>"""));
+    private static Lazy<XDocument> Language(string circa, string? circaDay = null) =>
+        new(() => XDocument.Parse($"""<language><area alias="approxiDate"><key alias="circa">{circa}</key>{(circaDay is null ? "" : $"""<key alias="circaDay">{circaDay}</key>""")}<key alias="invalidDate">« %0% » ({circa})</key></area></language>"""));
 }

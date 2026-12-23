@@ -227,6 +227,23 @@ public class FormattingTests
         Assert.Throws<ArgumentException>(() => new PartialFormatOptions { ApproximateFormat = "about" });
     }
 
+    [Theory]
+    [InlineData("1883", null, false)]
+    [InlineData("1680-05", null, false)]
+    [InlineData("1680-05", "dd/MM/yyyy", false)]
+    [InlineData("1883-08-26", null, true)]
+    [InlineData("0079-08-24", null, true)]
+    [InlineData("1883-08-26", "D", true)]
+    [InlineData("1883-08-26", "dddd", true)]
+    [InlineData("1883-08-26", "MMMM yyyy", false)]
+    [InlineData("1883-08-26", "MMMM 'd' yyyy", false)]
+    [InlineData("1883-08-26T17:07", "HH:mm", false)]
+    public void Knows_whether_the_text_shows_a_day(string date, string? format, bool expected)
+    {
+        PartialDateFormatter.Format(PartialDate.Parse(date), format, CultureInfo.GetCultureInfo("fr-FR"), PartialFormatOptions.Default, out var showsDay);
+        Assert.Equal(expected, showsDay);
+    }
+
     [Fact]
     public void Works_in_interpolated_strings()
     {

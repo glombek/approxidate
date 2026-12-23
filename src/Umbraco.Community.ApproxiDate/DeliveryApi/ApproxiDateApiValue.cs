@@ -23,6 +23,7 @@ public sealed class ApproxiDateApiValue
         _getCulture = getCulture;
         From = new ApproxiDateApiPart(value.From, getCulture);
         To = value.To is { } to ? new ApproxiDateApiPart(to, getCulture) : null;
+        (Start, End) = value.GetDays();
     }
 
     /// <summary>The date, or the start of the range.</summary>
@@ -30,6 +31,12 @@ public sealed class ApproxiDateApiValue
 
     /// <summary>The end of the range, or <c>null</c> for a single date.</summary>
     public ApproxiDateApiPart? To { get; }
+
+    /// <summary>The first day covered, e.g. <c>1680-05-01</c> for May 1680. An approximate date isn't widened.</summary>
+    public DateOnly Start { get; }
+
+    /// <summary>The last day covered, e.g. <c>1680-05-31</c> for May 1680. An approximate date isn't widened.</summary>
+    public DateOnly End { get; }
 
     /// <summary>The whole date or range as text in the requested language, e.g. "c. 2015 – 2018".</summary>
     public string Formatted => _value.ToString(null, _getCulture());
@@ -46,6 +53,7 @@ public sealed class ApproxiDateApiPart
         _date = date;
         _getCulture = getCulture;
         Value = date.ToEdtfString().TrimEnd('~');
+        Specificity = date.Specificity.ToString().ToLowerInvariant();
         Approximate = date.IsApproximate;
     }
 
@@ -54,6 +62,9 @@ public sealed class ApproxiDateApiPart
     /// <c>2020-07-25T14:30</c> or <c>2020-07-25T14:30+01:00</c>.
     /// </summary>
     public string Value { get; }
+
+    /// <summary>How much of the date is known: <c>year</c>, <c>month</c>, <c>day</c> or <c>time</c>.</summary>
+    public string Specificity { get; }
 
     /// <summary>Whether the date is approximate (circa).</summary>
     public bool Approximate { get; }

@@ -50,8 +50,11 @@ public class ApproxiDateValueConverterTests
     }
 
     [Theory]
-    [InlineData("""["2015~","2018"]""", """{"from":{"value":"2015","approximate":true,"formatted":"c. 2015"},"to":{"value":"2018","approximate":false,"formatted":"2018"},"formatted":"c. 2015 – 2018"}""")]
-    [InlineData("""["1912-04-15T02:20"]""", """{"from":{"value":"1912-04-15T02:20","approximate":false,"formatted":"15 April 1912 02:20"},"to":null,"formatted":"15 April 1912 02:20"}""")]
+    [InlineData("""["2015~","2018"]""", """{"from":{"value":"2015","specificity":"year","approximate":true,"formatted":"c. 2015"},"to":{"value":"2018","specificity":"year","approximate":false,"formatted":"2018"},"start":"2015-01-01","end":"2018-12-31","formatted":"c. 2015 – 2018"}""")]
+    [InlineData("""["1912-04-15T02:20"]""", """{"from":{"value":"1912-04-15T02:20","specificity":"time","approximate":false,"formatted":"15 April 1912 02:20"},"to":null,"start":"1912-04-15","end":"1912-04-15","formatted":"15 April 1912 02:20"}""")]
+    [InlineData("""["1680-05"]""", """{"from":{"value":"1680-05","specificity":"month","approximate":false,"formatted":"May 1680"},"to":null,"start":"1680-05-01","end":"1680-05-31","formatted":"May 1680"}""")]
+    // A range across the date line, where the local dates go backwards.
+    [InlineData("""["2020-01-02T00:30+14:00","2020-01-01T12:00-10:00"]""", """{"from":{"value":"2020-01-02T00:30+14:00","specificity":"time","approximate":false,"formatted":"2 January 2020 00:30"},"to":{"value":"2020-01-01T12:00-10:00","specificity":"time","approximate":false,"formatted":"1 January 2020 12:00"},"start":"2020-01-01","end":"2020-01-02","formatted":"2 January 2020 00:30 – 1 January 2020 12:00"}""")]
     public void Delivery_api_returns_an_object(string source, string expected)
     {
         var value = _converter.ConvertIntermediateToDeliveryApiObject(null!, null!, PropertyCacheLevel.Element, Convert(source), false, false);
