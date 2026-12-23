@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<language alias="en" intName="English (UK)" localName="English (UK)" lcid="" culture="en-GB">
+  <area alias="approxiDate">
+    <!-- An approximate date. %0% is the date, e.g. "c. 2015". -->
+    <key alias="circa">c. %0%</key>
+    <!-- You can also add circaDay, for text that shows a day. Without it, circa is used. French needs both: "vers mai 1680",
+         but "vers le 26 mai 1680". -->
+
+    <!-- Validation messages. In invalidDate, %0% is what the editor entered. -->
+    <key alias="notAList">The value must be a list of dates.</key>
+    <key alias="invalidDate">'%0%' isn't a valid date.</key>
+    <key alias="tooManyDates">A range can only have a start and an end.</key>
+    <key alias="endsBeforeStart">The end of a range can't be before its start.</key>
+  </area>
+</language>

@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 
 namespace Umbraco.Community.ApproxiDate.PropertyEditors;
@@ -18,4 +19,8 @@ public class ApproxiDatePropertyEditor : DataEditor
         : base(dataValueEditorFactory)
     {
     }
+
+    /// <inheritdoc />
+    protected override IDataValueEditor CreateValueEditor() =>
+        DataValueEditorFactory.Create<ApproxiDateDataValueEditor>(Attribute!);
 }

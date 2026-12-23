@@ -6,4 +6,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>The approximate date model used by Umbraco.Community.ApproxiDate. Has no dependency on Umbraco.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Umbraco.Community.ApproxiDate" />
+    <InternalsVisibleTo Include="Umbraco.Community.ApproxiDate.Tests" />
+  </ItemGroup>
 </Project>

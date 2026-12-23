@@ -11,6 +11,49 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 | 17 LTS | 10 |
 | 19 | 11 |
 
+## Delivery API
+
+"c. May 1680 – 1681" is returned as:
+
+```json
+{
+  "from": { "value": "1680-05", "specificity": "month", "approximate": true, "formatted": "c. May 1680" },
+  "to": { "value": "1681", "specificity": "year", "approximate": false, "formatted": "1681" },
+  "start": "1680-05-01",
+  "end": "1681-12-31",
+  "formatted": "c. May 1680 – 1681"
+}
+```
+
+- `to` is `null` for a single date.
+- `specificity` is `year`, `month`, `day` or `time`.
+- `start` and `end` are the first and last days covered, for sorting or placing on a timeline. Approximate dates aren't widened.
+- `formatted` is in the requested language.
+
+## Translations
+
+Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extend-your-project/server-side-extensions/language-files/net-localization) in your site. There are two kinds of text:
+
+- **Approximate dates**, shown as "c. 2015" in templates and the Delivery API. `%0%` is the date, and can go anywhere in the text. If your language words it differently when there's a day, add `circaDay` as well as `circa`.
+- **Validation messages**, shown in the language each editor uses for the backoffice.
+
+[`en.xml`](src/Umbraco.Community.ApproxiDate/Client/public/lang/en.xml) has all the text. Anything you don't translate stays in English.
+
+For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers 2015" and "vers le 26 août 1883", and translates one of the messages:
+
+```xml
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<language alias="fr" intName="French" localName="français" lcid="" culture="fr-FR">
+  <area alias="approxiDate">
+    <key alias="circa">vers %0%</key>
+    <key alias="circaDay">vers le %0%</key>
+    <key alias="invalidDate">« %0% » n'est pas une date valide.</key>
+  </area>
+</language>
+```
+
+To change the English text, put the same `area` in `config/lang/en-GB.user.xml`, or `en-US.user.xml` for US English. Restart the site after changing a language file.
+
 ## Development
 
 You need the .NET 11 SDK, the .NET 10 runtime (including ASP.NET Core) and Node.js 24.13 or later.
