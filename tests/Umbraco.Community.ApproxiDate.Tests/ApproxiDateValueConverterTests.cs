@@ -69,10 +69,10 @@ public class ApproxiDateValueConverterTests
         var value = Assert.IsType<ApproxiDateApiValue>(
             _converter.ConvertIntermediateToDeliveryApiObject(null!, null!, PropertyCacheLevel.Element, Convert("""["2018-03","2018-08"]"""), false, false));
 
-        Assert.Equal("March 2018 – August 2018", value.Formatted);
+        Assert.Equal("March–August 2018", value.Formatted);
 
         _variation.VariationContext = new VariationContext("fr-FR");
-        Assert.Equal("mars 2018 – août 2018", value.Formatted);
+        Assert.Equal("mars–août 2018", value.Formatted);
         Assert.Equal("mars 2018", value.From.Formatted);
         Assert.Equal("août 2018", value.To!.Formatted);
     }

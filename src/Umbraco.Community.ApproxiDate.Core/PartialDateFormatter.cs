@@ -31,6 +31,102 @@ internal static class PartialDateFormatter
         return date.IsApproximate && text.Length > 0 ? options.FormatApproximate(text, showsDay, provider) : text;
     }
 
+    /// <summary>
+    /// Writes a range in the default format with the parts that both dates share shown once, such as "March–August 2018" or
+    /// "July 25–27, 2020". Returns <c>null</c> if it has to be written in full.
+    /// </summary>
+    public static string? FormatShortRange(PartialDate from, PartialDate to, IFormatProvider? provider)
+    {
+        // "c. March–August 2018" wouldn't say which of the dates is approximate.
+        if (from.IsApproximate || to.IsApproximate || from.Specificity != to.Specificity)
+        {
+            return null;
+        }
+
+        var sharesMonth = from.Year == to.Year && from.Month == to.Month;
+        var sharesDay = sharesMonth && from.Day == to.Day;
+        var culture = GetFormatInfo(provider);
+        string pattern;
+        switch (from.Specificity)
+        {
+            case DateSpecificity.Year:
+                pattern = "yyyy";
+                break;
+            case DateSpecificity.Month when from.Year == to.Year:
+                pattern = culture.YearMonthPattern;
+                break;
+            case DateSpecificity.Day when from.Year == to.Year:
+                pattern = WithoutWeekday(culture.LongDatePattern);
+                break;
+            // The text doesn't show offsets, so times with different ones could seem to go backwards.
+            case DateSpecificity.Time when sharesDay && from.Offset == to.Offset:
+                pattern = $"{WithoutWeekday(culture.LongDatePattern)} {culture.ShortTimePattern}";
+                break;
+            default:
+                return null;
+        }
+
+        var (fields, literals) = Tokenise(pattern);
+        var first = fields.FindIndex(field => !IsShared(field));
+        var last = fields.FindLastIndex(field => !IsShared(field));
+        if (first < 0)
+        {
+            return null;
+        }
+
+        // The start has everything up to the last part that differs, and the end has everything from the first.
+        var middle = Join(first, last, GetEnding());
+        var start = Join(0, last, GetEnding());
+        var end = Join(first, fields.Count - 1, literals[^1]);
+
+        // As in English: "25–27 July", but "25 July – 3 August".
+        var hasSpace = (Format(from, middle) + Format(to, middle)).Any(char.IsWhiteSpace);
+        return $"{Format(from, start)}{(hasSpace ? " – " : "–")}{Format(to, end)}";
+
+        bool IsShared(string field) => field[0] switch
+        {
+            'y' or 'g' => from.Year == to.Year,
+            'M' => sharesMonth,
+            'd' => sharesDay,
+            _ => false,
+        };
+
+        // The text after the last part that differs, if the start needs it too.
+        string GetEnding()
+        {
+            var after = literals[last + 1];
+            var (unit, rest) = SplitUnit(after);
+            if (last == fields.Count - 1)
+            {
+                // Hungarian has "július 25–27.", but "július 25. – augusztus 3."
+                return first < last ? after : unit;
+            }
+
+            // The day is an ordinal in languages such as German: "25.–27. Juli 2020".
+            return fields[last][0] == 'd' && rest.StartsWith('.') ? unit + '.' : unit;
+        }
+
+        string Join(int firstField, int lastField, string ending)
+        {
+            var result = new StringBuilder();
+            if (firstField == 0)
+            {
+                AppendLiteral(result, literals[0]);
+            }
+
+            for (var i = firstField; i <= lastField; i++)
+            {
+                result.Append(fields[i]);
+                AppendLiteral(result, i == lastField ? ending : literals[i + 1]);
+            }
+
+            return result.ToString();
+        }
+
+        string Format(PartialDate date, string part) =>
+            FormatCustom(date, WriteYearAndMonth(part, date, culture), culture, PartialFormatOptions.Default, out _);
+    }
+
     private static string FormatStandard(PartialDate date, string? format, ref DateTimeFormatInfo culture, PartialFormatOptions options, out bool showsDay)
     {
         if (string.IsNullOrEmpty(format))
@@ -38,7 +134,7 @@ internal static class PartialDateFormatter
             // The default is the long date and short time, without the day of the week.
             var longDate = WithoutWeekday(culture.LongDatePattern);
             var defaultPattern = FallBack($"{longDate} {culture.ShortTimePattern}", longDate, culture);
-            return FormatCustom(date, WithoutYearPadding(defaultPattern, date, culture), culture, options, out showsDay);
+            return FormatCustom(date, WriteYearAndMonth(defaultPattern, date, culture), culture, options, out showsDay);
         }
 
         if (format == "s")
@@ -110,23 +206,25 @@ internal static class PartialDateFormatter
     }
 
     /// <summary>
-    /// Writes a year before 1000 into the pattern as text, because <c>yyyy</c> would show it with leading zeros.
+    /// Writes the parts that .NET would get wrong in the default format into the pattern as text: a year before 1000, which
+    /// <c>yyyy</c> shows with leading zeros, and a month without a day, as .NET takes the d in Catalan's "MMMM 'del' yyyy" for
+    /// a day and shows "de març del 2018".
     /// </summary>
-    private static string WithoutYearPadding(string pattern, PartialDate date, DateTimeFormatInfo culture)
+    private static string WriteYearAndMonth(string pattern, PartialDate date, DateTimeFormatInfo culture)
     {
         // The culture's year, which is 543 later in Thailand.
         var year = culture.Calendar.GetYear(date.GetStartDate().ToDateTime(TimeOnly.MinValue));
-        if (year >= 1000)
-        {
-            return pattern;
-        }
-
         var (fields, literals) = Tokenise(pattern);
+        var writesMonth = culture.YearMonthPattern.Contains('d') && !fields.Exists(field => field[0] == 'd');
         var result = new StringBuilder();
         AppendLiteral(result, literals[0]);
         for (var i = 0; i < fields.Count; i++)
         {
-            if (fields[i].StartsWith("yyy", StringComparison.Ordinal))
+            if (writesMonth && fields[i] == "MMMM" && date.Month is { } month)
+            {
+                AppendLiteral(result, GetMonthName(month));
+            }
+            else if (year < 1000 && fields[i].StartsWith("yyy", StringComparison.Ordinal))
             {
                 AppendLiteral(result, year.ToString(CultureInfo.InvariantCulture));
             }
@@ -139,6 +237,14 @@ internal static class PartialDateFormatter
         }
 
         return result.ToString();
+
+        string GetMonthName(int month)
+        {
+            // In Peru the form next to a day only differs in having no capital, and is right here too: "marzo de 2018".
+            var name = culture.GetMonthName(month);
+            var nameWithDay = culture.MonthGenitiveNames[month - 1];
+            return string.Equals(name, nameWithDay, StringComparison.OrdinalIgnoreCase) ? nameWithDay : name;
+        }
     }
 
     private static string ReplaceMissing(List<string> fields, List<string> literals, List<bool> isKnown)
