@@ -35,9 +35,17 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
     public static implicit operator ApproxiDate(PartialDate value) => new(value);
 
     /// <summary>The first day covered, e.g. 1 March 2018 for "March 2018".</summary>
+    /// <remarks>
+    /// This is the date as written, in the start's own offset. In a range across the date line it can be the day after
+    /// <see cref="GetEndDate"/>. Use <see cref="GetStart"/> to compare moments.
+    /// </remarks>
     public DateOnly GetStartDate() => From.GetStartDate();
 
     /// <summary>The last day covered, e.g. 31 August 2018 for "March 2018 – August 2018".</summary>
+    /// <remarks>
+    /// This is the date as written, in the end's own offset. In a range across the date line it can be the day before
+    /// <see cref="GetStartDate"/>. Use <see cref="GetEnd"/> to compare moments.
+    /// </remarks>
     public DateOnly GetEndDate() => (To ?? From).GetEndDate();
 
     /// <summary>The first moment covered.</summary>
@@ -49,13 +57,26 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
     public DateTimeOffset GetEnd(TimeZoneInfo zone) => (To ?? From).GetEnd(zone);
 
     /// <summary>Whether the day is within this date or range, ignoring any times.</summary>
-    public bool Contains(DateOnly date) => date >= GetStartDate() && date <= GetEndDate();
+    public bool Contains(DateOnly date)
+    {
+        var (first, last) = GetDays();
+        return date >= first && date <= last;
+    }
 
     /// <summary>Whether the two share at least one day, ignoring any times.</summary>
     public bool Overlaps(ApproxiDate other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return GetStartDate() <= other.GetEndDate() && other.GetStartDate() <= GetEndDate();
+        var (first, last) = GetDays();
+        var (otherFirst, otherLast) = other.GetDays();
+        return first <= otherLast && otherFirst <= last;
+    }
+
+    // The local dates of a range across the date line can go backwards, even though the moments don't.
+    private (DateOnly First, DateOnly Last) GetDays()
+    {
+        var (start, end) = (GetStartDate(), GetEndDate());
+        return start <= end ? (start, end) : (end, start);
     }
 
     /// <summary>

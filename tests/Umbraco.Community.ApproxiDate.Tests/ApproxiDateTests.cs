@@ -99,6 +99,21 @@ public class ApproxiDateTests
     }
 
     [Fact]
+    public void A_range_across_the_date_line_contains_both_local_dates()
+    {
+        // It starts at 21:00 UTC on 25 July and ends at 03:00 UTC on 26 July, but the local dates go backwards.
+        var range = new ApproxiDate(PartialDate.Parse("2020-07-26T09:00+12:00"), PartialDate.Parse("2020-07-25T20:00-07:00"));
+
+        Assert.False(range.Contains(new DateOnly(2020, 7, 24)));
+        Assert.True(range.Contains(new DateOnly(2020, 7, 25)));
+        Assert.True(range.Contains(new DateOnly(2020, 7, 26)));
+        Assert.False(range.Contains(new DateOnly(2020, 7, 27)));
+        Assert.True(range.Overlaps(range));
+        Assert.True(range.Overlaps(PartialDate.FromDay(2020, 7, 25)));
+        Assert.False(range.Overlaps(PartialDate.FromDay(2020, 7, 27)));
+    }
+
+    [Fact]
     public void Can_be_ordered_with_missing_values_first()
     {
         ApproxiDate? none = null;
