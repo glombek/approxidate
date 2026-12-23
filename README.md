@@ -39,6 +39,20 @@ The settings are checked when content is saved or published. Changing them doesn
 
 In C#, read them with `propertyType.DataType.ConfigurationAs<ApproxiDateConfiguration>()`.
 
+## Showing dates in templates
+
+`@Model.EventDate` shows the date in the page's language. For other formats, use `@Model.EventDate.ToString("MMM yyyy")` with any .NET date format. Parts that aren't known are left out.
+
+| Value | British English | US English |
+| --- | --- | --- |
+| About 2015 | c. 2015 | c. 2015 |
+| 2015 to 2018 | 2015–2018 | 2015–2018 |
+| March to August 2018 | March–August 2018 | March–August 2018 |
+| 25 to 27 July 2020 | 25–27 July 2020 | July 25–27, 2020 |
+| About May 1680 to 1681 | c. May 1680 – 1681 | c. May 1680 – 1681 |
+
+A range shows the parts its dates share only once, unless either date is approximate or you ask for a format.
+
 ## Delivery API
 
 "c. May 1680 – 1681" is returned as:

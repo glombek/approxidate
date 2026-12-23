@@ -204,6 +204,55 @@ public class FormattingTests
 
     // The patterns are set here because they differ between versions of ICU, which .NET gets them from.
     [Theory]
+    [InlineData("en-GB", "d MMMM yyyy", "2015", "2018", "2015–2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "0850", "0900", "850–900")]
+    [InlineData("en-GB", "d MMMM yyyy", "2018-03", "2018-08", "March–August 2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "0850-03", "0850-08", "March–August 850")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25", "2020-07-27", "25–27 July 2020")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25", "2020-08-03", "25 July – 3 August 2020")]
+    [InlineData("en-GB", "dddd, d MMMM yyyy", "2020-07-25", "2020-07-27", "25–27 July 2020")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25T14:30", "2020-07-25T16:00", "25 July 2020 14:30–16:00")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25T14:30+01:00", "2020-07-25T16:00+01:00", "25 July 2020 14:30–16:00")]
+    [InlineData("en-US", "dddd, MMMM d, yyyy", "2020-07-25", "2020-07-27", "July 25–27, 2020")]
+    [InlineData("en-US", "dddd, MMMM d, yyyy", "2020-07-25", "2020-08-03", "July 25 – August 3, 2020")]
+    [InlineData("de-DE", "dddd, d. MMMM yyyy", "2020-07-25", "2020-07-27", "25.–27. Juli 2020")]
+    [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25", "2020-07-27", "2020. július 25–27.")]
+    [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25", "2020-08-03", "2020. július 25. – augusztus 3.")]
+    [InlineData("ja-JP", "yyyy年M月d日dddd", "2020-07-25", "2020-07-27", "2020年7月25日–27日")]
+    // In full, as they share nothing or it would be unclear
+    [InlineData("en-GB", "d MMMM yyyy", "2017-03", "2018-03", "March 2017 – March 2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "2019-07-25", "2020-07-25", "25 July 2019 – 25 July 2020")]
+    [InlineData("en-GB", "d MMMM yyyy", "2018-03~", "2018-08", "c. March 2018 – August 2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "2018-03~", "2018-08~", "c. March 2018 – c. August 2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "2018", "2018-08", "2018 – August 2018")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25T14:30", "2020-07-26T16:00", "25 July 2020 14:30 – 26 July 2020 16:00")]
+    [InlineData("en-GB", "d MMMM yyyy", "2020-07-25T14:30+02:00", "2020-07-25T14:00+01:00", "25 July 2020 14:30 – 25 July 2020 14:00")]
+    public void The_default_text_of_a_range_shows_shared_parts_once(string culture, string longDatePattern, string from, string to, string expected)
+    {
+        var info = new CultureInfo(culture);
+        info.DateTimeFormat.LongDatePattern = longDatePattern;
+        info.DateTimeFormat.YearMonthPattern = "MMMM yyyy";
+        info.DateTimeFormat.ShortTimePattern = "HH:mm";
+        var range = new ApproxiDate(PartialDate.Parse(from), PartialDate.Parse(to));
+
+        Assert.Equal(expected, range.ToString(null, info));
+    }
+
+    [Theory]
+    [InlineData("ca-ES", "MMMM 'del' yyyy", "març del 2018", "març–agost del 2018")]
+    [InlineData("es-PE", "MMMM 'de' yyyy", "marzo de 2018", "marzo–agosto de 2018")]
+    public void The_default_text_uses_the_months_own_form_without_a_day(string culture, string yearMonthPattern, string expectedMonth, string expectedRange)
+    {
+        var info = new CultureInfo(culture);
+        info.DateTimeFormat.YearMonthPattern = yearMonthPattern;
+        var month = PartialDate.FromMonth(2018, 3);
+
+        Assert.Equal(expectedMonth, month.ToString(null, info));
+        Assert.Equal(expectedRange, new ApproxiDate(month, PartialDate.FromMonth(2018, 8)).ToString(null, info));
+    }
+
+    // The patterns are set here because they differ between versions of ICU, which .NET gets them from.
+    [Theory]
     [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25", "2020. július 25.")]
     [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25T14:30", "2020. július 25. 14:30")]
     [InlineData("lt-LT", "yyyy 'm'. MMMM d 'd'., dddd", "2020-07-25", "2020 m. liepos 25 d.")]

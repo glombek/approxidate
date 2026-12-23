@@ -41,7 +41,7 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
     /// </remarks>
     public DateOnly GetStartDate() => From.GetStartDate();
 
-    /// <summary>The last day covered, e.g. 31 August 2018 for "March 2018 – August 2018".</summary>
+    /// <summary>The last day covered, e.g. 31 August 2018 for "March–August 2018".</summary>
     /// <remarks>
     /// This is the date as written, in the end's own offset. In a range across the date line it can be the day before
     /// <see cref="GetStartDate"/>. Use <see cref="GetEnd"/> to compare moments.
