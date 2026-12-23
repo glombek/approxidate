@@ -55,7 +55,7 @@ dotnet run --project demo/Umbraco.Community.ApproxiDate.Demo -f net10.0   # Umbr
 dotnet run --project demo/Umbraco.Community.ApproxiDate.Demo -f net11.0   # Umbraco 19
 ```
 
-The demo site installs itself on first run. Sign in at <http://localhost:5317/umbraco> with `admin@example.com` and `ApproxiDate123!`. Each version has its own database.
+The demo site installs itself on first run. Sign in at <http://localhost:5317/umbraco> with `admin@example.com` and `1234567890`. Each version has its own database.
 
 | Folder | Contents |
 |---|---|
