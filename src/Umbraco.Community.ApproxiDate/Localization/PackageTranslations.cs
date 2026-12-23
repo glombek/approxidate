@@ -34,6 +34,36 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
         return null;
     }
 
+    /// <summary>
+    /// Gets the text for part of an age, as an <see cref="AgeFormatOptions"/> format, such as <c>{0} years</c> for
+    /// <c>ageYears</c>. A language is only used if it has all the age words, so the text is never half translated. Returns
+    /// <c>null</c> if neither the language nor Umbraco's English has them all.
+    /// </summary>
+    public string? FindAgeFormat(CultureInfo culture, string key) =>
+        (FindLanguages(culture).Select(FindAgeWords).FirstOrDefault(words => words is not null)
+            ?? FindLanguages(_fallback).Select(FindAgeWords).FirstOrDefault(words => words is not null))
+        ?.GetValueOrDefault(key);
+
+    private Dictionary<string, string>? FindAgeWords(CultureInfo language)
+    {
+        var words = new Dictionary<string, string>();
+        foreach (var key in AgeFormatOptions.Keys)
+        {
+            var text = FindText(key, language);
+
+            // Umbraco uses US English for anything a language doesn't have.
+            var isFromEnglish = language.Name != _fallback.Name && text == FindText(key, _fallback);
+            if (text is null || isFromEnglish || !text.Contains(Token, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            words[key] = text.Replace(Token, PartialFormatOptions.DateToken, StringComparison.Ordinal);
+        }
+
+        return words;
+    }
+
     private string? FindCircaDay(CultureInfo language)
     {
         var text = FindText("circaDay", language);

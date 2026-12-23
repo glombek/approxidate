@@ -301,6 +301,16 @@ public class FormattingTests
         Assert.Equal("03/2018 03/2018", string.Create(CultureInfo.InvariantCulture, $"{month:dd/MM/yyyy} {date:dd/MM/yyyy}"));
     }
 
+    // approxidate.test.ts checks the TypeScript formatter against the same cases.
+    [Theory]
+    [MemberData(nameof(SharedCases.Formatting), MemberType = typeof(SharedCases))]
+    public void Agrees_with_the_TypeScript_formatter(string json, string culture, string expected)
+    {
+        Assert.True(ApproxiDate.TryParseJson(json, out var value));
+        // Newer versions of ICU have a narrow space before AM and PM, and in other places.
+        Assert.Equal(expected, value!.ToString(null, CultureInfo.GetCultureInfo(culture)).Replace('\u202F', ' '));
+    }
+
     private static void AssertFormat(string expected, string date, string? format, string culture) =>
         Assert.Equal(expected, PartialDate.Parse(date).ToString(format, CultureInfo.GetCultureInfo(culture)));
 }

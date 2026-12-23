@@ -1,0 +1,36 @@
+{
+  "name": "@glombek/approxidate",
+  "private": true,
+  "version": "0.1.0-alpha",
+  "description": "Formats ApproxiDate values from the Umbraco Delivery API, and works out ages from them. No dependencies.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/glombek/approxidate.git",
+    "directory": "src/approxidate-js"
+  },
+  "type": "module",
+  "main": "./dist/approxidate.js",
+  "types": "./dist/approxidate.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/approxidate.d.ts",
+      "default": "./dist/approxidate.js"
+    }
+  },
+  "files": [
+    "dist",
+    "approxidate.ts"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "node --test \"test/*.test.ts\"",
+    "check-dist": "npm run build && git diff --exit-code -- dist && test -z \"$(git status --porcelain -- dist)\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^5.9.3"
+  }
+}

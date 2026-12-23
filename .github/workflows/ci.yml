@@ -13,13 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLIENT: src/Umbraco.Community.ApproxiDate/Client
+      JS: src/approxidate-js
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: ${{ env.CLIENT }}/package-lock.json
+          cache-dependency-path: |
+            ${{ env.CLIENT }}/package-lock.json
+            ${{ env.JS }}/package-lock.json
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
@@ -31,6 +34,15 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm test
+
+      - name: Test TypeScript formatter
+        working-directory: ${{ env.JS }}
+        run: |
+          npm ci
+          # dist is committed, so the package installs without a build. It must match a fresh one.
+          npm run check-dist
+          npm run typecheck
           npm test
 
       - run: dotnet build -c Release
