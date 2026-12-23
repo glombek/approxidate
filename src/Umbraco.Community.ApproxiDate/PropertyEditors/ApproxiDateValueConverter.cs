@@ -1,6 +1,8 @@
+using System.Globalization;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.DeliveryApi;
+using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Community.ApproxiDate.DeliveryApi;
 
 namespace Umbraco.Community.ApproxiDate.PropertyEditors;
@@ -11,6 +13,16 @@ namespace Umbraco.Community.ApproxiDate.PropertyEditors;
 /// </summary>
 public class ApproxiDateValueConverter : PropertyValueConverterBase, IDeliveryApiPropertyValueConverter
 {
+    private readonly IVariationContextAccessor _variationContextAccessor;
+    private readonly IDefaultCultureAccessor _defaultCultureAccessor;
+
+    /// <summary>Creates the converter.</summary>
+    public ApproxiDateValueConverter(IVariationContextAccessor variationContextAccessor, IDefaultCultureAccessor defaultCultureAccessor)
+    {
+        _variationContextAccessor = variationContextAccessor;
+        _defaultCultureAccessor = defaultCultureAccessor;
+    }
+
     /// <inheritdoc />
     public override bool IsConverter(IPublishedPropertyType propertyType) =>
         propertyType.EditorAlias == ApproxiDatePropertyEditor.EditorAlias;
@@ -41,5 +53,30 @@ public class ApproxiDateValueConverter : PropertyValueConverterBase, IDeliveryAp
 
     /// <inheritdoc />
     public object? ConvertIntermediateToDeliveryApiObject(IPublishedElement owner, IPublishedPropertyType propertyType, PropertyCacheLevel referenceCacheLevel, object? inter, bool preview, bool expanding) =>
-        inter is ApproxiDate value ? new ApproxiDateApiValue(value) : null;
+        inter is ApproxiDate value ? new ApproxiDateApiValue(value, GetRequestedCulture) : null;
+
+    // The Delivery API puts the Accept-Language header, or the domain's language, in the variation context. It doesn't set
+    // the thread's culture.
+    private CultureInfo GetRequestedCulture() =>
+        FindCulture(_variationContextAccessor.VariationContext?.Culture)
+        ?? FindCulture(_defaultCultureAccessor.DefaultCulture)
+        ?? CultureInfo.CurrentCulture;
+
+    private static CultureInfo? FindCulture(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        try
+        {
+            // The header can hold anything, so ignore names that aren't real cultures.
+            return CultureInfo.GetCultureInfo(name, predefinedOnly: true);
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
+    }
 }

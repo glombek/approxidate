@@ -1,5 +1,8 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Community.ApproxiDate.DeliveryApi;
 using Umbraco.Community.ApproxiDate.PropertyEditors;
 using Xunit;
@@ -8,7 +11,13 @@ namespace Umbraco.Community.ApproxiDate.Tests;
 
 public class ApproxiDateValueConverterTests
 {
-    private readonly ApproxiDateValueConverter _converter = new();
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerOptions.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private readonly TestVariationContextAccessor _variation = new() { VariationContext = new VariationContext("en-GB") };
+    private readonly TestDefaultCultureAccessor _default = new();
+    private readonly ApproxiDateValueConverter _converter;
+
+    public ApproxiDateValueConverterTests() => _converter = new ApproxiDateValueConverter(_variation, _default);
 
     [Fact]
     public void Converts_stored_json_to_the_model()
@@ -41,15 +50,53 @@ public class ApproxiDateValueConverterTests
     }
 
     [Theory]
-    [InlineData("""["2015~","2018"]""", """{"from":{"value":"2015","approximate":true},"to":{"value":"2018","approximate":false}}""")]
-    [InlineData("""["1912-04-15T02:20"]""", """{"from":{"value":"1912-04-15T02:20","approximate":false},"to":null}""")]
+    [InlineData("""["2015~","2018"]""", """{"from":{"value":"2015","approximate":true,"formatted":"c. 2015"},"to":{"value":"2018","approximate":false,"formatted":"2018"},"formatted":"c. 2015 – 2018"}""")]
+    [InlineData("""["1912-04-15T02:20"]""", """{"from":{"value":"1912-04-15T02:20","approximate":false,"formatted":"15 April 1912 02:20"},"to":null,"formatted":"15 April 1912 02:20"}""")]
     public void Delivery_api_returns_an_object(string source, string expected)
     {
         var value = _converter.ConvertIntermediateToDeliveryApiObject(null!, null!, PropertyCacheLevel.Element, Convert(source), false, false);
 
         Assert.IsType<ApproxiDateApiValue>(value);
-        Assert.Equal(expected, JsonSerializer.Serialize(value, JsonSerializerOptions.Web));
+        Assert.Equal(expected, JsonSerializer.Serialize(value, _json));
+    }
+
+    [Fact]
+    public void Delivery_api_text_follows_the_requested_language_even_if_the_object_is_cached()
+    {
+        var value = Assert.IsType<ApproxiDateApiValue>(
+            _converter.ConvertIntermediateToDeliveryApiObject(null!, null!, PropertyCacheLevel.Element, Convert("""["2018-03","2018-08"]"""), false, false));
+
+        Assert.Equal("March 2018 – August 2018", value.Formatted);
+
+        _variation.VariationContext = new VariationContext("fr-FR");
+        Assert.Equal("mars 2018 – août 2018", value.Formatted);
+        Assert.Equal("mars 2018", value.From.Formatted);
+        Assert.Equal("août 2018", value.To!.Formatted);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-culture")]
+    public void Delivery_api_text_falls_back_to_the_default_language(string? requested)
+    {
+        _variation.VariationContext = requested is null ? null : new VariationContext(requested);
+        _default.DefaultCulture = "de-DE";
+        var value = Assert.IsType<ApproxiDateApiValue>(
+            _converter.ConvertIntermediateToDeliveryApiObject(null!, null!, PropertyCacheLevel.Element, Convert("""["2018-03"]"""), false, false));
+
+        Assert.Equal("März 2018", value.Formatted);
     }
 
     private object? Convert(object? source) => _converter.ConvertSourceToIntermediate(null!, null!, source, false);
+
+    private sealed class TestVariationContextAccessor : IVariationContextAccessor
+    {
+        public VariationContext? VariationContext { get; set; }
+    }
+
+    private sealed class TestDefaultCultureAccessor : IDefaultCultureAccessor
+    {
+        public string DefaultCulture { get; set; } = "en-US";
+    }
 }
