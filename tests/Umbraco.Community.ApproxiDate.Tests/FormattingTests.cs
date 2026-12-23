@@ -1,0 +1,196 @@
+using System.Globalization;
+using Xunit;
+
+namespace Umbraco.Community.ApproxiDate.Tests;
+
+public class FormattingTests
+{
+    // The table from the plan on issue #2.
+    [Theory]
+    [InlineData("2018-03", "dd/MM/yyyy", "03/2018")]
+    [InlineData("2018-03", "dddd, d MMMM yyyy", "March 2018")]
+    [InlineData("2015~", "yyyy-MM-dd", "c. 2015")]
+    [InlineData("2020-07-25", "d MMM yyyy HH:mm", "25 Jul 2020")]
+    // Gaps at the start, middle and end.
+    [InlineData("2018", "dd/MM/yyyy", "2018")]
+    [InlineData("2018-03", "MM/dd/yyyy", "03/2018")]
+    [InlineData("2018-03", "MMMM d, yyyy", "March 2018")]
+    [InlineData("2018-03", "yyyy-MM-ddTHH:mm:ssK", "2018-03")]
+    [InlineData("2020-07-25", "yyyy-MM-ddTHH:mm:ssK", "2020-07-25")]
+    [InlineData("2020-07-25T14:30", "yyyy-MM-ddTHH:mm:ssK", "2020-07-25T14:30:00")]
+    [InlineData("2020-07-25T14:30Z", "yyyy-MM-ddTHH:mm:ssK", "2020-07-25T14:30:00+00:00")]
+    [InlineData("2020-07-25T14:30-05:00", "yyyy-MM-dd HH:mm zzz", "2020-07-25 14:30 -05:00")]
+    [InlineData("2020-07-25T14:30", "HH:mm zzz, d MMM", "14:30 25 Jul")]
+    [InlineData("2020-07-25T14:30", "ss.FFFK", "00")]
+    // Quoted and escaped text isn't a field, and only separators next to a gap go.
+    [InlineData("2018-03", "d 'day of' MMMM yyyy", "March 2018")]
+    [InlineData("2018-03", "'Date: 'dd/MM/yyyy' (approx)'", "Date: 03/2018 (approx)")]
+    [InlineData("2018-03", @"\d\a\y d MMMM\/yyyy", "day March/2018")]
+    [InlineData("2018-03", "d MMMM 'd/M:H' yyyy", "March d/M:H 2018")]
+    [InlineData("2018-03", "d \"it's\" yyyy", "2018")]
+    // One field left, which .NET would otherwise read as a standard format.
+    [InlineData("2018-03", "d M", "3")]
+    [InlineData("2018-03", "%M", "3")]
+    [InlineData("2018-03", "yyyy", "2018")]
+    // Nothing left.
+    [InlineData("2018~", "HH:mm", "")]
+    [InlineData("2018~", "%d", "")]
+    [InlineData("2018", "'at' HH:mm", "")]
+    public void Custom_formats_leave_out_missing_parts(string date, string format, string expected) =>
+        AssertFormat(expected, date, format, "en-GB");
+
+    [Theory]
+    [InlineData("2018", "en-GB", "2018")]
+    [InlineData("2018-03", "en-GB", "March 2018")]
+    [InlineData("2018-03~", "en-GB", "c. March 2018")]
+    [InlineData("2020-07-25", "en-GB", "25 July 2020")]
+    [InlineData("2020-07-25T14:30", "en-GB", "25 July 2020 14:30")]
+    [InlineData("2020-07-25T14:30+01:00", "en-GB", "25 July 2020 14:30")]
+    [InlineData("2020-07-25", "en-US", "July 25, 2020")]
+    [InlineData("2018-03", "fr-FR", "mars 2018")]
+    [InlineData("2020-07-25", "fr-FR", "25 juillet 2020")]
+    [InlineData("2020-07-25", "ja-JP", "2020年7月25日")]
+    public void The_default_format_is_readable(string date, string culture, string expected)
+    {
+        AssertFormat(expected, date, null, culture);
+        AssertFormat(expected, date, "", culture);
+    }
+
+    [Theory]
+    [InlineData("2018", "D", "2018")]
+    [InlineData("2018-03", "D", "March 2018")]
+    [InlineData("2018-03", "d", "March 2018")]
+    [InlineData("2018-03", "G", "March 2018")]
+    [InlineData("2020-07-25", "d", "25/07/2020")]
+    [InlineData("2020-07-25", "G", "25/07/2020")]
+    [InlineData("2020-07-25T14:30", "G", "25/07/2020 14:30:00")]
+    [InlineData("2020-07-25T14:30", "g", "25/07/2020 14:30")]
+    [InlineData("2020-07-25", "y", "July 2020")]
+    [InlineData("2018-03", "M", "March")]
+    [InlineData("2018", "M", "")]
+    [InlineData("2020-07-25", "t", "")]
+    [InlineData("2020-07-25T14:30", "t", "14:30")]
+    [InlineData("2020-07-25T14:30", "s", "2020-07-25T14:30:00")]
+    [InlineData("2020-07-25", "s", "2020-07-25")]
+    [InlineData("2018-03~", "O", "2018-03~")]
+    public void Standard_formats_suit_the_specificity(string date, string format, string expected) =>
+        AssertFormat(expected, date, format, "en-GB");
+
+    [Theory]
+    [InlineData("2020-07-25T14:30", "d")]
+    [InlineData("2020-07-25T14:30", "D")]
+    [InlineData("2020-07-25T14:30", "f")]
+    [InlineData("2020-07-25T14:30", "F")]
+    [InlineData("2020-07-25T14:30", "g")]
+    [InlineData("2020-07-25T14:30", "G")]
+    [InlineData("2020-07-25T14:30", "m")]
+    [InlineData("2020-07-25T14:30", "y")]
+    [InlineData("2020-07-25T14:30", "t")]
+    [InlineData("2020-07-25T14:30", "T")]
+    [InlineData("2020-07-25T14:30", "s")]
+    public void A_complete_date_formats_the_same_as_DateTime(string date, string format)
+    {
+        foreach (var name in new[] { "en-GB", "en-US", "fr-FR", "de-DE", "pl-PL", "ja-JP", "th-TH" })
+        {
+            var culture = CultureInfo.GetCultureInfo(name);
+            var expected = new DateTime(2020, 7, 25, 14, 30, 0).ToString(format, culture);
+            Assert.Equal(expected, PartialDate.Parse(date).ToString(format, culture));
+        }
+    }
+
+    [Theory]
+    [InlineData("de-DE", "2018-03", "dd.MM.yyyy", "03.2018")]
+    [InlineData("de-DE", "2018-03", "dd/MM/yyyy", "03.2018")]
+    [InlineData("es-ES", "2018-03", "d 'de' MMMM 'de' yyyy", "marzo de 2018")]
+    [InlineData("ja-JP", "2018-03", "yyyy年M月d日", "2018年3月")]
+    [InlineData("ja-JP", "2018", "yyyy年M月d日", "2018年")]
+    [InlineData("ko-KR", "2018-03", "yyyy년 M월 d일 dddd", "2018년 3월")]
+    // The month name changes form next to a day, and changes back without one.
+    [InlineData("pl-PL", "2018-03-05", "d MMMM yyyy", "5 marca 2018")]
+    [InlineData("pl-PL", "2018-03", "d MMMM yyyy", "marzec 2018")]
+    public void Follows_the_culture(string culture, string date, string format, string expected) =>
+        AssertFormat(expected, date, format, culture);
+
+    [Fact]
+    public void Uses_gregorian_months_in_cultures_with_another_calendar()
+    {
+        foreach (var name in new[] { "ar-SA", "fa-IR" })
+        {
+            var text = PartialDate.FromMonth(2018, 3).ToString("yyyy-MM", CultureInfo.GetCultureInfo(name));
+            Assert.Equal("2018-03", text);
+
+            // These calendars can't represent year 1, so this would throw if they were used.
+            Assert.Equal("0001", PartialDate.FromYear(1).ToString("yyyy", CultureInfo.GetCultureInfo(name)));
+        }
+    }
+
+    [Theory]
+    [InlineData("2018-03", "dd/MM/yyyy", "--/03/2018")]
+    [InlineData("2018~", "dd/MM/yyyy", "c. --/--/2018")]
+    [InlineData("2018-03", "d", "--/03/2018")]
+    [InlineData("2020-07-25", "yyyy-MM-dd HH:mm", "2020-07-25 --:--")]
+    [InlineData("2018-03", null, "-- March 2018 --:--")]
+    public void Can_show_placeholders(string date, string? format, string expected)
+    {
+        var options = new PartialFormatOptions { Missing = MissingPartHandling.Placeholder };
+        Assert.Equal(expected, PartialDate.Parse(date).ToString(format, CultureInfo.GetCultureInfo("en-GB"), options));
+    }
+
+    [Fact]
+    public void Can_throw_when_a_part_is_missing()
+    {
+        var options = new PartialFormatOptions { Missing = MissingPartHandling.Throw };
+        var culture = CultureInfo.GetCultureInfo("en-GB");
+        var month = PartialDate.FromMonth(2018, 3);
+
+        Assert.Throws<FormatException>(() => month.ToString("dd/MM/yyyy", culture, options));
+        Assert.Throws<FormatException>(() => month.ToString("d", culture, options));
+        Assert.Equal("03/2018", month.ToString("MM/yyyy", culture, options));
+        Assert.Equal("25 July 2020 14:30", PartialDate.Parse("2020-07-25T14:30").ToString(null, culture, options));
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("R")]
+    [InlineData("u")]
+    [InlineData("U")]
+    [InlineData("'unclosed")]
+    [InlineData("yyyy\\")]
+    [InlineData("yyyy%")]
+    [InlineData("%%d")]
+    public void Unsupported_formats_throw(string format) =>
+        Assert.Throws<FormatException>(() => PartialDate.FromYear(2018).ToString(format, CultureInfo.InvariantCulture));
+
+    [Theory]
+    [InlineData("""["2018-03","2018-08"]""", "MMM yyyy", "Mar 2018 – Aug 2018")]
+    [InlineData("""["2015~","2018"]""", null, "c. 2015 – 2018")]
+    [InlineData("""["2015","2018~"]""", null, "2015 – c. 2018")]
+    [InlineData("""["2015","2018-03"]""", "dd/MM/yyyy", "2015 – 03/2018")]
+    [InlineData("""["2015"]""", null, "2015")]
+    [InlineData("""["2015","2018-03-01T10:00"]""", "HH:mm", "10:00")]
+    [InlineData("""["2015~","2018"]""", "O", "2015~/2018")]
+    public void Ranges_format_each_end(string json, string? format, string expected)
+    {
+        Assert.True(ApproxiDate.TryParseJson(json, out var value));
+        Assert.Equal(expected, value!.ToString(format, CultureInfo.GetCultureInfo("en-GB")));
+    }
+
+    [Fact]
+    public void The_circa_prefix_can_be_changed()
+    {
+        var options = new PartialFormatOptions { ApproximatePrefix = "about " };
+        ApproxiDate date = PartialDate.FromYear(2015).Approximately();
+        Assert.Equal("about 2015", date.ToString(null, CultureInfo.InvariantCulture, options));
+    }
+
+    [Fact]
+    public void Works_in_interpolated_strings()
+    {
+        var month = PartialDate.FromMonth(2018, 3);
+        ApproxiDate date = month;
+        Assert.Equal("03/2018 03/2018", string.Create(CultureInfo.InvariantCulture, $"{month:dd/MM/yyyy} {date:dd/MM/yyyy}"));
+    }
+
+    private static void AssertFormat(string expected, string date, string? format, string culture) =>
+        Assert.Equal(expected, PartialDate.Parse(date).ToString(format, CultureInfo.GetCultureInfo(culture)));
+}
