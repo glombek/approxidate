@@ -1,0 +1,16 @@
+{
+  "name": "approxidate",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Formats ApproxiDate values from the Umbraco Delivery API, and works out ages from them. No dependencies.",
+  "type": "module",
+  "exports": "./approxidate.ts",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^5.9.3"
+  }
+}
