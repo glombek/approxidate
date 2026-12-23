@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" />
+    <PackageReference Include="uSync" />
     <ProjectReference Include="../../src/Umbraco.Community.ApproxiDate/Umbraco.Community.ApproxiDate.csproj" />
   </ItemGroup>
 </Project>

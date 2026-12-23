@@ -101,6 +101,27 @@ dotnet run --project demo/Umbraco.Community.ApproxiDate.Demo -f net11.0   # Umbr
 
 The demo site installs itself on first run. Sign in at <http://localhost:5317/umbraco> with `admin@example.com` and `1234567890`. Each version has its own database.
 
+### What to look at
+
+The demo is a history of Krakatoa, where some dates are known to the minute and others only roughly. [uSync](https://jumoo.co.uk/usync/) imports its settings and content from `demo/Umbraco.Community.ApproxiDate.Demo/uSync/Demo` on first run.
+
+| URL | Shows |
+|---|---|
+| <http://localhost:5317/en/> | Every event, sorted by date in the template, with undated events last |
+| <http://localhost:5317/fr/> | The same page with French dates, using `App_Plugins/ApproxiDate/lang/fr.xml` |
+| <http://localhost:5317/en/the-eruption-of-1680/> and <http://localhost:5317/fr/l-eruption-de-1680/> | One date in several formats: a range with circa and mixed precision |
+| <http://localhost:5317/en/the-eruption-of-1883/> | Dates inside a block list |
+| <http://localhost:5317/en/interactive-timeline/> | A timeline you can zoom, built in the browser from the Delivery API, with a language switch |
+| <http://localhost:5317/umbraco/delivery/api/v2/content?filter=contentType:event&take=50> | The Delivery API output |
+
+To get French text from the Delivery API, send `Accept-Language: fr-FR`. It has to be exactly that: Umbraco doesn't understand a browser's usual list, such as `fr-FR,fr;q=0.9`.
+
+```sh
+curl -H "Accept-Language: fr-FR" "http://localhost:5317/umbraco/delivery/api/v2/content?filter=contentType:event&take=50"
+```
+
+Changes you make in the backoffice aren't written back to the uSync files. To start again from the files, stop the site and delete `demo/Umbraco.Community.ApproxiDate.Demo/umbraco`.
+
 | Folder | Contents |
 |---|---|
 | `src/Umbraco.Community.ApproxiDate.Core` | The date model, with no Umbraco dependency |

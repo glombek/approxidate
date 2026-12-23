@@ -1,0 +1,37 @@
+﻿@inherits UmbracoViewPage
+@using System.Globalization
+@{
+    var home = Model.Root()!;
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Name</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a class="skip" href="#main">@Umbraco.GetDictionaryValue("SkipToContent")</a>
+    <header class="site-header">
+        <a href="@home.Url()">@home.Name</a>
+        <nav aria-label="@Umbraco.GetDictionaryValue("Language")">
+            <ul>
+                @foreach (var culture in new[] { "en-GB", "fr-FR" })
+                {
+                    var info = CultureInfo.GetCultureInfo(culture);
+                    <li>
+                        <a href="@Model.Url(culture)" hreflang="@culture" lang="@culture"
+                           aria-current="@(culture == CultureInfo.CurrentUICulture.Name ? "true" : null)">@info.TwoLetterISOLanguageName.ToUpperInvariant() <span class="sr-only">(@info.NativeName)</span></a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
