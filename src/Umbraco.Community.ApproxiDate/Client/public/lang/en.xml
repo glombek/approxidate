@@ -6,6 +6,14 @@
     <!-- You can also add circaDay, for text that shows a day. Without it, circa is used. French needs both: "vers mai 1680",
          but "vers le 26 mai 1680". -->
 
+    <!-- Ages, such as how old someone born on the date is. %0% is the number, or a range such as "7–8". -->
+    <key alias="ageYear">%0% year</key>
+    <key alias="ageYears">%0% years</key>
+    <key alias="ageMonth">%0% month</key>
+    <key alias="ageMonths">%0% months</key>
+    <!-- An approximate age. %0% is the age, e.g. "about 7–8 years". -->
+    <key alias="ageApproximate">about %0%</key>
+
     <!-- Validation messages. %0% is the date that's wrong, as it's stored, e.g. "2015~". -->
     <key alias="notAList">The value must be a list of dates.</key>
     <key alias="invalidDate">'%0%' isn't a valid date.</key>

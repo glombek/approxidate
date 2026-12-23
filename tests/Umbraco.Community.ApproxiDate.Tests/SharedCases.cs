@@ -19,19 +19,16 @@ internal static class SharedCases
         return data;
     }
 
-    public static TheoryData<string, string, int?[]?> Ages()
+    public static TheoryData<string, string, ApproxiAge?, string?> Ages()
     {
-        var data = new TheoryData<string, string, int?[]?>();
+        var data = new TheoryData<string, string, ApproxiAge?, string?>();
         foreach (var c in Read<AgeCase>("age-cases.json"))
         {
-            // The last item says whether it's approximate, as 0 or 1 here.
-            data.Add(JsonSerializer.Serialize(c.Value), c.Today, c.Age?.Select(item => item.ValueKind switch
-            {
-                JsonValueKind.Null => (int?)null,
-                JsonValueKind.True => 1,
-                JsonValueKind.False => 0,
-                _ => item.GetInt32(),
-            }).ToArray());
+            // The age is [minYears, maxYears, minMonths, maxMonths, approximate].
+            ApproxiAge? age = c.Age is { } a
+                ? new(a[0].GetInt32(), a[1].GetInt32(), a[2].GetInt32(), a[3].GetInt32(), a[4].GetBoolean())
+                : null;
+            data.Add(JsonSerializer.Serialize(c.Value), c.Today, age, c.Text);
         }
 
         return data;
@@ -42,5 +39,5 @@ internal static class SharedCases
 
     private sealed record FormattingCase(string[] Value, string Culture, string Expected);
 
-    private sealed record AgeCase(string[] Value, string Today, JsonElement[]? Age);
+    private sealed record AgeCase(string[] Value, string Today, JsonElement[]? Age, string? Text);
 }

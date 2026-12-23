@@ -81,6 +81,51 @@ public class PackageTranslationsTests
         }
     }
 
+    [Theory]
+    [InlineData("en-US", "ageYears", "{0} years")]
+    [InlineData("en-US", "ageApproximate", "about {0}")]
+    [InlineData("fr-CA", "ageYears", "{0} ans")]
+    [InlineData("fr-CA", "ageYear", "{0} year")] // Umbraco's English, for a key the language doesn't have
+    [InlineData("de-DE", "ageYears", null)] // Would lose the number
+    [InlineData("es-ES", "ageYears", null)]
+    public void Finds_the_closest_usable_age_format(string culture, string key, string? expected)
+    {
+        var translations = new PackageTranslations(new LocalizedTextService(
+            new Dictionary<CultureInfo, Lazy<XDocument>>
+            {
+                [CultureInfo.GetCultureInfo("en-US")] = new(() => XDocument.Load(Path.Combine(AppContext.BaseDirectory, "en.xml"))),
+                [CultureInfo.GetCultureInfo("fr")] = new(() => XDocument.Parse("""<language><area alias="approxiDate"><key alias="ageYears">%0% ans</key></area></language>""")),
+                [CultureInfo.GetCultureInfo("de-DE")] = new(() => XDocument.Parse("""<language><area alias="approxiDate"><key alias="ageYears">Jahre</key></area></language>""")),
+            },
+            NullLogger<LocalizedTextService>.Instance));
+
+        Assert.Equal(expected, translations.FindAgeFormat(CultureInfo.GetCultureInfo(culture), key));
+    }
+
+    [Fact]
+    public void The_shipped_age_text_matches_the_built_in_English()
+    {
+        var shipped = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "en.xml")).Descendants("key").ToDictionary(key => key.Attribute("alias")!.Value, key => key.Value);
+        var options = new AgeFormatOptions
+        {
+            YearFormat = shipped["ageYear"].Replace("%0%", "{0}"),
+            YearsFormat = shipped["ageYears"].Replace("%0%", "{0}"),
+            MonthFormat = shipped["ageMonth"].Replace("%0%", "{0}"),
+            MonthsFormat = shipped["ageMonths"].Replace("%0%", "{0}"),
+            ApproximateFormat = shipped["ageApproximate"].Replace("%0%", "{0}"),
+        };
+
+        foreach (var age in new ApproxiAge[] { new(1, 1, 12, 23, true), new(7, 8, 95, 107, false), new(0, 0, 1, 1, false), new(0, 1, 5, 18, false) })
+        {
+            foreach (var monthsUnder in new[] { 0, 2 })
+            {
+                Assert.Equal(
+                    age.ToString(CultureInfo.InvariantCulture, new AgeFormatOptions { MonthsUnder = monthsUnder }),
+                    age.ToString(CultureInfo.InvariantCulture, options with { MonthsUnder = monthsUnder }));
+            }
+        }
+    }
+
     private static Lazy<XDocument> Language(string circa, string? circaDay = null) =>
         new(() => XDocument.Parse($"""<language><area alias="approxiDate"><key alias="circa">{circa}</key>{(circaDay is null ? "" : $"""<key alias="circaDay">{circaDay}</key>""")}<key alias="invalidDate">« %0% » ({circa})</key></area></language>"""));
 }

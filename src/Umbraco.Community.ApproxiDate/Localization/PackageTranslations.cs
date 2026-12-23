@@ -34,6 +34,16 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
         return null;
     }
 
+    /// <summary>
+    /// Gets the text for part of an age, as an <see cref="AgeFormatOptions"/> format, such as <c>{0} years</c> for
+    /// <c>ageYears</c>. Returns <c>null</c> if there's no translation, or it would lose the number.
+    /// </summary>
+    public string? FindAgeFormat(CultureInfo culture, string key) => FindLanguages(culture)
+        .Select(language => FindText(key, language))
+        .Where(text => text is not null && text.Contains(Token, StringComparison.Ordinal))
+        .Select(text => text!.Replace(Token, PartialFormatOptions.DateToken, StringComparison.Ordinal))
+        .FirstOrDefault();
+
     private string? FindCircaDay(CultureInfo language)
     {
         var text = FindText("circaDay", language);

@@ -72,19 +72,39 @@ test('follows the language', () => {
   assert.equal(formatApproxiDate(['2020-07-25', '2020-07-27'], 'ja-JP'), '2020年7月25日–27日');
   assert.equal(formatApproxiDate(['2018-03-05'], 'pl-PL'), '5 marca 2018');
   assert.equal(formatApproxiDate(['2018-03'], 'pl-PL'), 'marzec 2018');
-  assert.equal(formatApproxiDate(['2018~'], 'ja-JP'), 'c. 2018');
-  assert.equal(formatApproxiDate(['2018', '2019'], 'hu-HU'), '2018–2019');
-
 });
 
-test('uses the Gregorian calendar, apart from in Thai, as .NET does', () => {
-  assert.equal(formatApproxiDate(['2018-03'], 'ar-SA'), formatApproxiDate(['2018-03'], 'ar-EG'));
-  assert.equal(formatApproxiDate(['2018-03'], 'ar-SA'), 'مارس 2018');
-  assert.equal(formatApproxiDate(['0079'], 'th-TH'), '622');
-  assert.equal(formatApproxiDate(['0500'], 'th-TH'), '1043');
-  assert.equal(formatApproxiDate(['2018', '2019'], 'th-TH'), '2561–2562');
-  // ICU's other calendars switch to the Julian calendar before 1582.
-  assert.equal(formatApproxiDate(['1000-03-01'], 'th-TH'), '1 มีนาคม 1543');
+// Where Intl and .NET differ, this follows Intl, so these aren't in the shared cases.
+const intlCases: [value: string[], locale: string, expected: string][] = [
+  // .NET leaves the unit or full stop off a year on its own.
+  [['2018~'], 'ja-JP', 'c. 2018年'],
+  [['2018', '2019'], 'ja-JP', '2018年–2019年'],
+  [['2018'], 'hu-HU', '2018.'],
+  [['2018', '2019'], 'hu-HU', '2018–2019.'],
+  // The language's own digits, where .NET always uses 0 to 9.
+  [['2018-03'], 'ar-SA', 'مارس ٢٠١٨'],
+  [['2018-03'], 'fa-IR', 'مارس ۲۰۱۸'],
+  // The language's own calendar if it has the Gregorian months, with the era where Intl shows it.
+  [['2018'], 'th-TH', 'พ.ศ. 2561'],
+  [['2018', '2019'], 'th-TH', 'พ.ศ. 2561–2562'],
+  [['2018-03', '2018-08'], 'th-TH', 'มีนาคม–สิงหาคม 2561'],
+  [['2020-07-25'], 'ja-JP-u-ca-japanese', '令和2年7月25日'],
+  // ICU's calendars other than the Gregorian one switch to the Julian calendar before 15 October 1582, which would change
+  // the day, so earlier dates are always Gregorian.
+  [['1000-03-01'], 'th-TH', '1 มีนาคม 1000'],
+];
+
+test('follows Intl where .NET differs', () => {
+  for (const [value, locale, expected] of intlCases) {
+    assert.equal(formatApproxiDate(value, locale), expected, `${JSON.stringify(value)} in ${locale}`);
+  }
+});
+
+test('uses the Gregorian months in languages whose calendar has others', () => {
+  // March 2018 isn't any one month of the Hijri, Persian or Hebrew calendars.
+  assert.equal(formatApproxiDate(['2018-03'], 'ar-SA'), formatApproxiDate(['2018-03'], 'ar-SA-u-ca-gregory'));
+  assert.equal(formatApproxiDate(['2018-03'], 'fa-IR'), formatApproxiDate(['2018-03'], 'fa-IR-u-ca-gregory'));
+  assert.equal(formatApproxiDate(['2018-03'], 'he-IL'), 'מרץ 2018');
 });
 
 test('the circa text can be changed', () => {
@@ -121,14 +141,15 @@ test('works out ages as the .NET package does', () => {
 
 test('ages can be in other languages, and always in years', () => {
   const today = '2026-12-23';
-  assert.equal(formatAge(['2018~', '2019'], 'fr-FR', { today, approximate: 'environ {0}' }), 'environ 7–8 ans');
-  assert.equal(formatAge(['2025-06'], 'en-GB', { today, monthsUnder: 0 }), '1 year');
+  assert.equal(formatAge(['2018~', '2019'], 'fr-FR', { today, approximate: 'environ {0}' }), 'environ 6–8 ans');
+  assert.equal(formatAge(['2025-12-01'], 'en-GB', { today, monthsUnder: 0 }), '1 year');
   assert.equal(formatAge(['2025-06'], 'en-GB', { today, monthsUnder: 1 }), '1 year');
-  assert.equal(formatAge(['2025-06'], 'en-GB', { today, monthsUnder: 3 }), '18 months');
+  assert.equal(formatAge(['2025-06'], 'en-GB', { today, monthsUnder: 3 }), '17–18 months');
 });
 
 test('ages default to today', () => {
   const now = new Date();
-  assert.equal(formatAge([String(now.getFullYear() - 8).padStart(4, '0')], 'en-GB'), '8 years');
+  const year = String(now.getFullYear() - 8).padStart(4, '0');
+  assert.equal(formatAge([year], 'en-GB'), now.getMonth() === 11 && now.getDate() === 31 ? '8 years' : '7–8 years');
   assert.equal(getAge([String(now.getFullYear() + 1)]), null);
 });

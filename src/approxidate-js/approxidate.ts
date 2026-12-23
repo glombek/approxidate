@@ -2,8 +2,9 @@
  * Formats ApproxiDate values for people, and works out ages from them, in the browser or Node.js. It has no dependencies,
  * so it can be copied into a front end as it is.
  *
- * It takes a value as the Umbraco Delivery API returns it, or as it's stored (`["2015~","2018"]`), and gives the same text
- * as the .NET package's `ToString()`: "c. 2015", "March–August 2018", "25 July 2020 14:30".
+ * It takes a value as the Umbraco Delivery API returns it, or as it's stored (`["2015~","2018"]`), and writes it with the
+ * browser's own date formats (`Intl`): "c. 2015", "March–August 2018", "25 July 2020 14:30". Ranges are shortened in the
+ * same way as the .NET package's `ToString()`, so the two mostly agree.
  */
 
 export type Specificity = 'year' | 'month' | 'day' | 'time';
@@ -38,16 +39,16 @@ export interface FormatOptions {
   approximateDay?: string;
 }
 
-/** An age, as a range of whole years (and months, if they're known), as the date may be partial or a range. */
+/** An age, as a range of whole years and months, as the date may be partial or a range. */
 export interface Age {
   /** The fewest whole years it can be. */
   minYears: number;
   /** The most whole years it can be. The same as `minYears` if the age is known. */
   maxYears: number;
-  /** The fewest whole months it can be, or `null` if the month isn't known. */
-  minMonths: number | null;
-  /** The most whole months it can be, or `null` if the month isn't known. */
-  maxMonths: number | null;
+  /** The fewest whole months it can be. */
+  minMonths: number;
+  /** The most whole months it can be. */
+  maxMonths: number;
   /** Whether either date is approximate (circa). */
   approximate: boolean;
 }
@@ -63,7 +64,7 @@ export interface AgeOptions {
 export interface FormatAgeOptions extends AgeOptions {
   /** How to write an approximate age, with `{0}` for the age. Defaults to `about {0}`. */
   approximate?: string;
-  /** Ages under this many years are shown in months, if the month is known. Defaults to 2. Use 0 to always show years. */
+  /** Ages under this many years are shown in months. Defaults to 2. Use 0 to always show years. */
   monthsUnder?: number;
 }
 
@@ -191,35 +192,42 @@ function toDate(date: DateParts) {
   return moment;
 }
 
-/** The formats for a language. */
-function getFormats(locale: string | undefined) {
-  // Dates are Gregorian, as in .NET. ICU's Gregorian calendar has no gap before 1582, unlike its other calendars.
-  const base = { calendar: 'gregory', timeZone: 'UTC', numberingSystem: 'latn' } as const;
+// Calendars with the Gregorian months and days, which only count years differently, such as from the Buddha's birth.
+const SAME_MONTHS = new Set(['gregory', 'iso8601', 'buddhist', 'roc', 'japanese']);
+
+function createFormats(locale: string | undefined, calendar: string) {
+  const base = { calendar, timeZone: 'UTC' };
   return {
-    // .NET counts years from the Buddha's birth in Thai, 543 years before the Gregorian calendar.
-    yearOffset: new Intl.DateTimeFormat(locale).resolvedOptions().calendar === 'buddhist' ? 543 : 0,
     year: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric' }),
     month: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long' }),
     day: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long', day: 'numeric' }),
-    // The short time, which .NET gets from the same place: 14:30 in British English, 9:05 in Spanish, 2:30 PM in US English.
     time: new Intl.DateTimeFormat(locale, { ...base, timeStyle: 'short' }),
+  };
+}
+
+/**
+ * The formats for a language, in its own calendar if that has the Gregorian months. Dates are Gregorian, and "March
+ * 2018" isn't any one month of a calendar such as the Hijri one, so those languages get the Gregorian calendar.
+ */
+function getFormats(locale: string | undefined) {
+  const own = new Intl.DateTimeFormat(locale).resolvedOptions().calendar;
+  const gregorian = createFormats(locale, 'gregory');
+  const local = own !== 'gregory' && SAME_MONTHS.has(own) ? createFormats(locale, own) : gregorian;
+  return {
+    // ICU's other calendars use the Julian calendar before October 1582, which would change the day.
+    get: (date: DateParts) => (date.year > 1582 ? local : gregorian),
   };
 }
 
 type Formats = ReturnType<typeof getFormats>;
 
-/** The text of a date, in parts. A time comes after the date, as in .NET's default format. */
+/** The text of a date, in parts. A time comes after the date. */
 function toParts(date: DateParts, formats: Formats): Intl.DateTimeFormatPart[] {
   const moment = toDate(date);
-  const dateParts = formats[date.specificity === 'time' ? 'day' : date.specificity].formatToParts(moment)
-    .map((part) => (part.type === 'year' && formats.yearOffset ? { ...part, value: String(date.year + formats.yearOffset) } : part));
-  if (date.specificity === 'year') {
-    // Just the number, as in .NET, rather than "2015." in Hungarian or "2015年" in Japanese.
-    return dateParts.filter((part) => part.type === 'year');
-  }
-
+  const format = formats.get(date);
+  const dateParts = format[date.specificity === 'time' ? 'day' : date.specificity].formatToParts(moment);
   return date.specificity === 'time'
-    ? [...dateParts, { type: 'literal', value: ' ' }, ...formats.time.formatToParts(moment)]
+    ? [...dateParts, { type: 'literal', value: ' ' }, ...format.time.formatToParts(moment)]
     : dateParts;
 }
 
@@ -246,6 +254,9 @@ function splitUnit(literal: string): [unit: string, rest: string] {
 /**
  * Writes a range with the parts that both dates share shown once, such as "March–August 2018" or "July 25–27, 2020",
  * in the same way as the .NET package. Returns `undefined` if it has to be written in full.
+ *
+ * Intl's own formatRange isn't used, as it writes "March – August 2018" in British English, and "2018/03～2018/08" in
+ * Japanese.
  */
 function formatShortRange(from: DateParts, to: DateParts, formats: Formats): string | undefined {
   // "c. March–August 2018" wouldn't say which of the dates is approximate.
@@ -256,9 +267,8 @@ function formatShortRange(from: DateParts, to: DateParts, formats: Formats): str
   const sharesMonth = from.year === to.year && from.month === to.month;
   const sharesDay = sharesMonth && from.day === to.day;
   switch (from.specificity) {
-    case 'year': {
-      return `${join(toParts(from, formats))}–${join(toParts(to, formats))}`;
-    }
+    case 'year':
+      break;
     case 'month':
     case 'day':
       if (from.year !== to.year) {
@@ -296,8 +306,9 @@ function formatShortRange(from: DateParts, to: DateParts, formats: Formats): str
     switch (fromParts[fields[field]].type as string) {
       case 'year':
       case 'relatedYear':
-      case 'era':
         return from.year === to.year;
+      case 'era':
+        return fromParts[fields[field]].value === toPartsList[fields[field]].value;
       case 'month':
         return sharesMonth;
       case 'day':
@@ -341,8 +352,8 @@ function formatShortRange(from: DateParts, to: DateParts, formats: Formats): str
 }
 
 /**
- * Writes a date or range for people, showing only what's known, in the same way as the .NET package's `ToString()`:
- * "2015–2016", "March–August 2018", "August 2012", "25 July 2020", "c. May 1680 – 1681".
+ * Writes a date or range for people, showing only what's known, with the language's own date formats: "2015–2016",
+ * "March–August 2018", "August 2012", "25 July 2020", "c. May 1680 – 1681".
  *
  * Offsets aren't shown. A range shows the parts its dates share only once, unless either date is approximate.
  *
@@ -381,25 +392,18 @@ function parseToday(today: Date | string | undefined) {
   return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
 }
 
-/** Whole years and months since a date, counted only as precisely as the date is known. */
-function since(date: DateParts, today: { year: number; month: number; day: number }) {
-  if (date.month === undefined) {
-    // As people count: someone born in 2018 is 8 in 2026.
-    return { years: today.year - date.year, months: null };
-  }
+type Day = { year: number; month: number; day: number };
 
-  let months = (today.year - date.year) * 12 + today.month - date.month;
-  if (date.day !== undefined && today.day < date.day) {
-    months--;
-  }
-
-  return { years: Math.floor(months / 12), months };
+/** Whole months from one day to another. */
+function monthsBetween(born: Day, today: Day) {
+  const months = (today.year - born.year) * 12 + today.month - born.month;
+  return today.day < born.day ? months - 1 : months;
 }
 
 /**
- * Works out an age, such as how old someone born on the date is, as a range of whole years and months. A date is only
- * counted as precisely as it's known: someone born in 2018 is 8 in 2026, all year. A range gives the ages of both ends,
- * and any between.
+ * Works out an age, such as how old someone born on the date is, as a range of whole years and months that covers every
+ * age they could be. On 23 December 2026, someone born in 2018 is 7 or 8, as they're still 7 if they were born after 23
+ * December. A range covers everyone born from its first day to its last. Any time is ignored.
  *
  * @param value A value from the Delivery API, or as it's stored.
  * @returns The age, or `null` if the date starts after today.
@@ -408,26 +412,25 @@ function since(date: DateParts, today: { year: number; month: number; day: numbe
 export function getAge(value: ApproxiDateInput, options: AgeOptions = {}): Age | null {
   const [from, to] = parse(value);
   const today = parseToday(options.today);
-  const start = since(from, today);
-  if ((start.months ?? start.years) < 0) {
+  const last = to ?? from;
+  const oldest = monthsBetween({ year: from.year, month: from.month ?? 1, day: from.day ?? 1 }, today);
+  if (oldest < 0) {
     return null;
   }
 
-  // The start isn't always the oldest: in 2026-02, March 2018 is 7 years ago, but 2018 is 8.
-  const end = since(to ?? from, today);
-  const hasMonths = start.months !== null && end.months !== null;
+  const lastMonth = last.month ?? 12;
+  const youngest = Math.max(monthsBetween({ year: last.year, month: lastMonth, day: last.day ?? daysInMonth(last.year, lastMonth) }, today), 0);
   return {
-    minYears: Math.max(Math.min(start.years, end.years), 0),
-    maxYears: Math.max(start.years, end.years),
-    minMonths: hasMonths ? Math.max(Math.min(start.months!, end.months!), 0) : null,
-    maxMonths: hasMonths ? Math.max(start.months!, end.months!) : null,
-    approximate: from.approximate || Boolean(to?.approximate),
+    minYears: Math.floor(youngest / 12),
+    maxYears: Math.floor(oldest / 12),
+    minMonths: youngest,
+    maxMonths: oldest,
+    approximate: from.approximate || Boolean(last.approximate),
   };
 }
 
 /**
- * Writes an age for people: "8 years", "7–8 years", "about 8 years", or "18 months" for a young age if the month is
- * known. The numbers and units are in the given language. The word for "about" isn't, so set `approximate` for other
+ * Writes an age for people: "8 years", "7–8 years", "about 8 years", or "15–18 months" for a young age. The numbers and units are in the given language. The word for "about" isn't, so set `approximate` for other
  * languages.
  *
  * @param value A value from the Delivery API, or as it's stored.
@@ -441,8 +444,8 @@ export function formatAge(value: ApproxiDateInput, locale?: string, options: For
     return null;
   }
 
-  const inMonths = age.maxMonths !== null && age.maxMonths < 12 * (options.monthsUnder ?? 2);
-  const [min, max] = inMonths ? [age.minMonths!, age.maxMonths!] : [age.minYears, age.maxYears];
+  const inMonths = age.maxMonths < 12 * (options.monthsUnder ?? 2);
+  const [min, max] = inMonths ? [age.minMonths, age.maxMonths] : [age.minYears, age.maxYears];
   const format = new Intl.NumberFormat(locale, { style: 'unit', unit: inMonths ? 'month' : 'year', unitDisplay: 'long' });
   const text = min === max ? format.format(min) : format.formatRange(min, max);
   return age.approximate ? (options.approximate ?? `about ${DATE_TOKEN}`).replace(DATE_TOKEN, text) : text;
