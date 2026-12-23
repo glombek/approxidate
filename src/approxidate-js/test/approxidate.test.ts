@@ -16,10 +16,39 @@ function toApiValue(value: string[]): ApproxiDateValue {
   return { from: toPart(value[0]), to: value[1] === undefined ? null : toPart(value[1]) };
 }
 
+// Newer versions of ICU have a narrow space before AM and PM, and in other places.
+const withSpaces = (text: string | null) => text?.replaceAll('\u202f', ' ');
+
 test('formats as the .NET package does', () => {
   for (const { value, culture, expected } of formattingCases) {
-    assert.equal(formatApproxiDate(value, culture), expected, JSON.stringify(value));
-    assert.equal(formatApproxiDate(toApiValue(value), culture), expected, JSON.stringify(value));
+    assert.equal(withSpaces(formatApproxiDate(value, culture)), expected, `${JSON.stringify(value)} in ${culture}`);
+    assert.equal(withSpaces(formatApproxiDate(toApiValue(value), culture)), expected, `${JSON.stringify(value)} in ${culture}`);
+  }
+});
+
+// ApproxiDateDataValueEditorTests.cs and the backoffice client check the same file.
+test('accepts only the values .NET accepts', () => {
+  const cases: { value: string[]; settings: object; valid: boolean }[] = JSON.parse(
+    readFileSync(new URL('../../../tests/shared/validation-cases.json', import.meta.url), 'utf8'),
+  );
+  const checked = cases.filter(({ value, settings }) => value.length > 0 && Object.keys(settings).length === 0);
+  assert.ok(checked.length > 40);
+  for (const { value, valid } of checked) {
+    const accepts = (input: Parameters<typeof formatApproxiDate>[0]) => {
+      try {
+        formatApproxiDate(input, 'en-GB');
+        getAge(input, { today: '2026-12-23' });
+        return true;
+      } catch (error) {
+        assert.ok(error instanceof RangeError, String(error));
+        return false;
+      }
+    };
+    assert.equal(accepts(value), valid, JSON.stringify(value));
+    // The Delivery API's object can't hold three dates.
+    if (value.length <= 2) {
+      assert.equal(accepts(toApiValue(value)), valid, `${JSON.stringify(value)} from the Delivery API`);
+    }
   }
 });
 
@@ -45,9 +74,7 @@ test('follows the language', () => {
   assert.equal(formatApproxiDate(['2018-03'], 'pl-PL'), 'marzec 2018');
   assert.equal(formatApproxiDate(['2018~'], 'ja-JP'), 'c. 2018');
   assert.equal(formatApproxiDate(['2018', '2019'], 'hu-HU'), '2018–2019');
-  // Newer versions of ICU have a narrow space before PM.
-  const time = formatApproxiDate(['2020-07-25T14:30', '2020-07-25T16:00'], 'en-US').replaceAll('\u202f', ' ');
-  assert.equal(time, 'July 25, 2020 2:30 PM – 4:00 PM');
+
 });
 
 test('uses the Gregorian calendar, apart from in Thai, as .NET does', () => {
@@ -68,11 +95,20 @@ test('the circa text can be changed', () => {
 });
 
 test('rejects values that aren\'t dates', () => {
-  for (const value of [[], ['2015', '2016', '2017'], ['15'], ['2015-3'], ['March 2015']]) {
+  const values = [
+    [], ['2015', '2016', '2017'], ['15'], ['2015-3'], ['March 2015'], ['2018-02-30'], ['2018-13'], ['2018-03-05T24:00'],
+    ['0000'], ['2018-03-05T10:00+14:30'], ['2018-03-05T10:00:00.12345678'], ['2016', '2015'],
+  ];
+  for (const value of values) {
     assert.throws(() => formatApproxiDate(value, 'en-GB'), RangeError, JSON.stringify(value));
+    assert.throws(() => getAge(value, { today: '2026-12-23' }), RangeError, JSON.stringify(value));
   }
 
-  assert.throws(() => getAge(['2015'], { today: '23/12/2026' }), RangeError);
+  assert.throws(() => formatApproxiDate({ from: { value: '2018-02-30' } }, 'en-GB'), RangeError);
+  assert.throws(() => formatApproxiDate({ from: { value: '2018' }, to: { value: '2017' } }, 'en-GB'), RangeError);
+  for (const today of ['23/12/2026', '2026-02-31', '2026-13-01', '0000-01-01']) {
+    assert.throws(() => getAge(['2015'], { today }), RangeError, today);
+  }
 });
 
 test('works out ages as the .NET package does', () => {

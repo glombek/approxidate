@@ -27,5 +27,14 @@
   {"value": ["1680-05~", "1681"], "culture": "en-GB", "expected": "c. May 1680 – 1681"},
   {"value": ["2018-03~", "2018-08"], "culture": "en-GB", "expected": "c. March 2018 – August 2018"},
   {"value": ["2020-07-25T14:30", "2020-07-26T16:00"], "culture": "en-GB", "expected": "25 July 2020 14:30 – 26 July 2020 16:00"},
-  {"value": ["2020-07-25T14:30+02:00", "2020-07-25T14:00+01:00"], "culture": "en-GB", "expected": "25 July 2020 14:30 – 25 July 2020 14:00"}
+  {"value": ["2020-07-25T14:30+02:00", "2020-07-25T14:00+01:00"], "culture": "en-GB", "expected": "25 July 2020 14:30 – 25 July 2020 14:00"},
+  {"value": ["2020-07-25T09:05"], "culture": "en-GB", "expected": "25 July 2020 09:05"},
+  {"value": ["2020-07-25T09:05"], "culture": "en-US", "expected": "July 25, 2020 9:05 AM"},
+  {"value": ["2020-07-25T14:30", "2020-07-25T16:00"], "culture": "en-US", "expected": "July 25, 2020 2:30 PM – 4:00 PM"},
+  {"value": ["2020-07-25T09:05"], "culture": "es-ES", "expected": "25 de julio de 2020 9:05"},
+  {"value": ["2020-07-25T09:05", "2020-07-25T09:45"], "culture": "es-ES", "expected": "25 de julio de 2020 9:05–9:45"},
+  {"value": ["2020-07-25T09:05"], "culture": "fi-FI", "expected": "25. heinäkuuta 2020 9.05"},
+  {"value": ["2020-07-25T14:30", "2020-07-25T16:00"], "culture": "fi-FI", "expected": "25. heinäkuuta 2020 14.30–16.00"},
+  {"value": ["2020-07-25T09:05"], "culture": "de-DE", "expected": "25. Juli 2020 09:05"},
+  {"value": ["2020-07-25T09:05"], "culture": "ja-JP", "expected": "2020年7月25日 9:05"}
 ]

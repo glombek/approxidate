@@ -307,7 +307,8 @@ public class FormattingTests
     public void Agrees_with_the_TypeScript_formatter(string json, string culture, string expected)
     {
         Assert.True(ApproxiDate.TryParseJson(json, out var value));
-        Assert.Equal(expected, value!.ToString(null, CultureInfo.GetCultureInfo(culture)));
+        // Newer versions of ICU have a narrow space before AM and PM, and in other places.
+        Assert.Equal(expected, value!.ToString(null, CultureInfo.GetCultureInfo(culture)).Replace('\u202F', ' '));
     }
 
     private static void AssertFormat(string expected, string date, string? format, string culture) =>

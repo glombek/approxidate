@@ -20,5 +20,9 @@
   {"value": ["2020-02-29"], "today": "2021-02-28", "age": [0, 0, 11, 11, false], "text": "11 months"},
   {"value": ["2020-02-29"], "today": "2021-03-01", "age": [1, 1, 12, 12, false], "text": "12 months"},
   {"value": ["2027"], "today": "2026-12-23", "age": null, "text": null},
-  {"value": ["2026-12-24"], "today": "2026-12-23", "age": null, "text": null}
+  {"value": ["2026-12-24"], "today": "2026-12-23", "age": null, "text": null},
+  {"value": ["2018-03", "2018"], "today": "2026-02-01", "age": [7, 8, null, null, false], "text": "7–8 years"},
+  {"value": ["2018-03-15", "2018-03"], "today": "2026-03-10", "age": [7, 8, 95, 96, false], "text": "7–8 years"},
+  {"value": ["2018-03-15", "2018-03"], "today": "2026-03-20", "age": [8, 8, 96, 96, false], "text": "8 years"},
+  {"value": ["2025-06-15", "2025-06"], "today": "2026-12-10", "age": [1, 1, 17, 18, false], "text": "17–18 months"}
 ]

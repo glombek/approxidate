@@ -53,7 +53,10 @@ export interface Age {
 }
 
 export interface AgeOptions {
-  /** The day to work out the age on, as a `Date` (its local date is used) or `YYYY-MM-DD`. Defaults to today. */
+  /**
+   * The day to work out the age on, as `YYYY-MM-DD` or a `Date`. A `Date`'s day is in the time zone of the browser or
+   * server, as is the default, today, so pass a string if the day should be the same everywhere.
+   */
   today?: Date | string;
 }
 
@@ -70,51 +73,114 @@ interface DateParts {
   day?: number;
   hour?: number;
   minute?: number;
-  second?: number;
+  /** The seconds, with up to 7 decimal places, as written. */
+  seconds?: string;
+  /** ±HH:mm, with Z written as +00:00. */
   offset?: string;
   specificity: Specificity;
   approximate: boolean;
 }
 
-const PATTERN = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(Z|[+-]\d{2}:\d{2})?)?)?)?(~)?$/;
+const PATTERN = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}(?:\.\d{1,7})?))?(Z|[+-]\d{2}:\d{2})?)?)?)?(~)?$/;
 const DATE_TOKEN = '{0}';
 
-/** Reads a date. Throws a `RangeError` if it isn't one that ApproxiDate stores or returns. */
+function daysInMonth(year: number, month: number) {
+  // Date reads years below 100 as 19xx unless they're set separately.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month, 0);
+  return date.getUTCDate();
+}
+
+const offsetMinutes = (offset: string | undefined) =>
+  offset ? (offset.startsWith('-') ? -1 : 1) * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4))) : 0;
+
+/** Reads a date. Throws a `RangeError` if it isn't one that ApproxiDate stores or returns, as .NET would. */
 function parsePart(part: ApproxiDatePart | string): DateParts {
-  const text = typeof part === 'string' ? part : part.value;
-  const match = PATTERN.exec(text ?? '');
-  if (!match) {
-    throw new RangeError(`"${text}" isn't an ApproxiDate date.`);
+  const text = typeof part === 'string' ? part : part?.value;
+  const match = typeof text === 'string' ? PATTERN.exec(text) : null;
+  const invalid = () => new RangeError(`"${text}" isn't an ApproxiDate date.`);
+  const [, year, month, day, hour, minute, seconds, offset, circa] = match ?? [];
+  // The Delivery API says whether a date is approximate separately.
+  if (!match || (circa && typeof part !== 'string')) {
+    throw invalid();
   }
 
-  const [, year, month, day, hour, minute, second, offset, circa] = match;
   const toNumber = (value: string | undefined) => (value === undefined ? undefined : Number(value));
-  return {
+  const date: DateParts = {
     year: Number(year),
     month: toNumber(month),
     day: toNumber(day),
     hour: toNumber(hour),
     minute: toNumber(minute),
-    second: toNumber(second),
+    seconds,
     // Z and +00:00 are the same offset.
-    offset: offset === 'Z' || offset === '-00:00' ? '+00:00' : offset,
+    offset: offset === 'Z' ? '+00:00' : offset,
     specificity: hour ? 'time' : day ? 'day' : month ? 'month' : 'year',
     approximate: Boolean(circa) || (typeof part !== 'string' && Boolean(part.approximate)),
   };
+
+  const isReal = date.year >= 1
+    && (date.month === undefined || (date.month >= 1 && date.month <= 12))
+    && (date.day === undefined || (date.day >= 1 && date.day <= daysInMonth(date.year, date.month!)))
+    && (date.hour === undefined || (date.hour < 24 && date.minute! < 60 && Number(seconds ?? 0) < 60))
+    // -00:00 is too unclear to accept, as some standards use it for an unknown offset.
+    && (offset === undefined || offset === 'Z' || (offset !== '-00:00' && Number(offset.slice(4)) < 60 && Math.abs(offsetMinutes(offset)) <= 14 * 60))
+    // .NET can't store a moment that an offset moves outside the years 1 to 9999.
+    && (offset === undefined || (utcTicks(date) >= startOfDay(1, 1, 1) && utcTicks(date) < startOfDay(10_000, 1, 1)));
+  if (!isReal) {
+    throw invalid();
+  }
+
+  return date;
 }
 
+// .NET counts time in ticks of 100 nanoseconds. There are too many for a number to hold exactly.
+const TICKS_PER_SECOND = 10_000_000n;
+const TICKS_PER_DAY = 86_400n * TICKS_PER_SECOND;
+
+function startOfDay(year: number, month: number, day: number) {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return BigInt(date.getTime() / 86_400_000) * TICKS_PER_DAY;
+}
+
+function startTicks(date: DateParts) {
+  const [whole, fraction = ''] = (date.seconds ?? '0').split('.');
+  const time = BigInt((date.hour ?? 0) * 3600 + (date.minute ?? 0) * 60 + Number(whole)) * TICKS_PER_SECOND + BigInt(fraction.padEnd(7, '0'));
+  return startOfDay(date.year, date.month ?? 1, date.day ?? 1) + time;
+}
+
+function endTicks(date: DateParts) {
+  return date.hour !== undefined ? startTicks(date)
+    : date.day !== undefined ? startTicks(date) + TICKS_PER_DAY - 1n
+    // Month 13 is January of the next year.
+    : (date.month !== undefined ? startOfDay(date.year, date.month + 1, 1) : startOfDay(date.year + 1, 1, 1)) - 1n;
+}
+
+const utcTicks = (date: DateParts) => startTicks(date) - BigInt(offsetMinutes(date.offset) * 60) * TICKS_PER_SECOND;
+
+/** Whether one date is over before the other starts, as .NET's PartialDate.EndsBefore works it out. */
+const endsBefore = (date: DateParts, other: DateParts) =>
+  date.offset !== undefined && other.offset !== undefined ? utcTicks(date) < utcTicks(other) : endTicks(date) < startTicks(other);
+
 function parse(value: ApproxiDateInput): [DateParts, DateParts | undefined] {
+  let dates: [DateParts, DateParts | undefined];
   if (Array.isArray(value)) {
-    const [from, to] = value as readonly string[];
     if (value.length < 1 || value.length > 2) {
       throw new RangeError('An ApproxiDate has one or two dates.');
     }
 
-    return [parsePart(from), to === undefined ? undefined : parsePart(to)];
+    dates = [parsePart(value[0]), value.length === 2 ? parsePart(value[1]) : undefined];
+  } else {
+    const { from, to } = (value ?? {}) as ApproxiDateValue;
+    dates = [parsePart(from), to ? parsePart(to) : undefined];
   }
 
-  const { from, to } = value as ApproxiDateValue;
-  return [parsePart(from), to ? parsePart(to) : undefined];
+  if (dates[1] && endsBefore(dates[1], dates[0])) {
+    throw new RangeError('The end of a range can\'t be before its start.');
+  }
+
+  return dates;
 }
 
 function toDate(date: DateParts) {
@@ -129,15 +195,14 @@ function toDate(date: DateParts) {
 function getFormats(locale: string | undefined) {
   // Dates are Gregorian, as in .NET. ICU's Gregorian calendar has no gap before 1582, unlike its other calendars.
   const base = { calendar: 'gregory', timeZone: 'UTC', numberingSystem: 'latn' } as const;
-  // 14:30 and 2:30 PM, as in .NET's short time.
-  const is24Hour = /h2[34]/.test(new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle ?? '');
   return {
     // .NET counts years from the Buddha's birth in Thai, 543 years before the Gregorian calendar.
     yearOffset: new Intl.DateTimeFormat(locale).resolvedOptions().calendar === 'buddhist' ? 543 : 0,
     year: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric' }),
     month: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long' }),
     day: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long', day: 'numeric' }),
-    time: new Intl.DateTimeFormat(locale, { ...base, hour: is24Hour ? '2-digit' : 'numeric', minute: '2-digit' }),
+    // The short time, which .NET gets from the same place: 14:30 in British English, 9:05 in Spanish, 2:30 PM in US English.
+    time: new Intl.DateTimeFormat(locale, { ...base, timeStyle: 'short' }),
   };
 }
 
@@ -304,7 +369,12 @@ function parseToday(today: Date | string | undefined) {
       throw new RangeError(`"${today}" isn't a date in the form YYYY-MM-DD.`);
     }
 
-    return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+    const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
+      throw new RangeError(`"${today}" isn't a date that exists.`);
+    }
+
+    return { year, month, day };
   }
 
   const date = today ?? new Date();
@@ -328,8 +398,8 @@ function since(date: DateParts, today: { year: number; month: number; day: numbe
 
 /**
  * Works out an age, such as how old someone born on the date is, as a range of whole years and months. A date is only
- * counted as precisely as it's known: someone born in 2018 is 8 in 2026, all year. A range gives the ages from its end to
- * its start.
+ * counted as precisely as it's known: someone born in 2018 is 8 in 2026, all year. A range gives the ages of both ends,
+ * and any between.
  *
  * @param value A value from the Delivery API, or as it's stored.
  * @returns The age, or `null` if the date starts after today.
@@ -338,19 +408,19 @@ function since(date: DateParts, today: { year: number; month: number; day: numbe
 export function getAge(value: ApproxiDateInput, options: AgeOptions = {}): Age | null {
   const [from, to] = parse(value);
   const today = parseToday(options.today);
-  const oldest = since(from, today);
-  const youngest = since(to ?? from, today);
-  const known = oldest.months ?? oldest.years;
-  if (known < 0) {
+  const start = since(from, today);
+  if ((start.months ?? start.years) < 0) {
     return null;
   }
 
-  const hasMonths = oldest.months !== null && youngest.months !== null;
+  // The start isn't always the oldest: in 2026-02, March 2018 is 7 years ago, but 2018 is 8.
+  const end = since(to ?? from, today);
+  const hasMonths = start.months !== null && end.months !== null;
   return {
-    minYears: Math.max(youngest.years, 0),
-    maxYears: oldest.years,
-    minMonths: hasMonths ? Math.max(youngest.months!, 0) : null,
-    maxMonths: hasMonths ? oldest.months : null,
+    minYears: Math.max(Math.min(start.years, end.years), 0),
+    maxYears: Math.max(start.years, end.years),
+    minMonths: hasMonths ? Math.max(Math.min(start.months!, end.months!), 0) : null,
+    maxMonths: hasMonths ? Math.max(start.months!, end.months!) : null,
     approximate: from.approximate || Boolean(to?.approximate),
   };
 }

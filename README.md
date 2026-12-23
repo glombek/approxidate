@@ -55,16 +55,28 @@ A range shows the parts its dates share only once, unless either date is approxi
 
 ### Ages
 
-`GetAge` works out how old something is, such as an animal born on the date, as a range of whole years and months. A date is only counted as precisely as it's known, so something born in 2018 is 8 all through 2026, and a range gives the ages from its end to its start.
+`GetAge` works out how old something is, such as an animal born on the date, as a range of whole years and months. A date is only counted as precisely as it's known, so something born in 2018 is 8 all through 2026, and a range gives the ages of both its ends.
 
 ```cshtml
+@functions {
+    // "8 years", "about 7–8 years", or "18 months" under 2 years old if the month is known.
+    static string ShowAge(ApproxiAge age)
+    {
+        var (min, max, unit) = age.MaxMonths < 24
+            ? (age.MinMonths!.Value, age.MaxMonths!.Value, "months")
+            : (age.MinYears, age.MaxYears, "years");
+        var text = min == max ? $"{max} {(max == 1 ? unit.TrimEnd('s') : unit)}" : $"{min}–{max} {unit}";
+        return age.IsApproximate ? $"about {text}" : text;
+    }
+}
+
 @if (Model.DateOfBirth?.GetAge(DateOnly.FromDateTime(DateTime.Today)) is { } age)
 {
-    <dd>@(age.IsApproximate ? "about " : "")@(age.IsExact ? $"{age.MaxYears}" : $"{age.MinYears}–{age.MaxYears}") years</dd>
+    <dd>@ShowAge(age)</dd>
 }
 ```
 
-| Stored value | Age on 23 December 2026 | `MinYears`–`MaxYears` | `MinMonths`–`MaxMonths` | `IsApproximate` |
+| Stored value | `ShowAge` on 23 December 2026 | `MinYears`–`MaxYears` | `MinMonths`–`MaxMonths` | `IsApproximate` |
 |---|---|---|---|---|
 | `["2018"]` | 8 years | 8–8 | `null` | `false` |
 | `["2018~","2019"]` | about 7–8 years | 7–8 | `null` | `true` |
@@ -118,6 +130,8 @@ formatAge(animal.properties.dateOfBirth, 'en-GB');          // "about 7–8 year
 - The value can be the Delivery API's object or the stored array. Only `from.value`, `from.approximate` and the same for `to` are read.
 - `formatApproxiDate(value, locale, { approximate: 'vers {0}', approximateDay: 'vers le {0}' })` changes the circa text, which is "c. {0}" by default.
 - `formatAge(value, locale, { today, approximate: 'environ {0}', monthsUnder: 2 })`: the numbers and units are in the language, but "about" has to be set for languages other than English. Ages under `monthsUnder` years are in months, if the month is known. `getAge` gives the numbers instead, as the .NET `GetAge` does.
+- `today` defaults to today in the time zone of the browser or server running the code, so an age can change at a different moment for each visitor. Pass `today: '2026-12-23'` to use the same day everywhere.
+- A value that ApproxiDate wouldn't store, such as `["2018-02-30"]`, throws a `RangeError`.
 - In Arabic and Thai, .NET adds the era ("م", "พ.ศ.") to some dates and the browser doesn't.
 
 ## Translations
