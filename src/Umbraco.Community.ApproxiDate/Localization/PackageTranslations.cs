@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Community.ApproxiDate.Localization;
@@ -42,18 +43,13 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
         return isFromEnglish || text?.Contains(Token, StringComparison.Ordinal) != true ? null : text;
     }
 
-    /// <summary>Gets the message for an error, or the English one if there's no translation.</summary>
+    /// <summary>
+    /// Gets the message for an error, or the English one if there's no translation. The key is the error kind's name, e.g.
+    /// <c>invalidDate</c>.
+    /// </summary>
     public string GetMessage(ApproxiDateError error, CultureInfo culture)
     {
-        var key = error.Kind switch
-        {
-            ApproxiDateErrorKind.NotAList => "notAList",
-            ApproxiDateErrorKind.InvalidDate => "invalidDate",
-            ApproxiDateErrorKind.TooManyDates => "tooManyDates",
-            ApproxiDateErrorKind.EndsBeforeStart => "endsBeforeStart",
-            _ => throw new ArgumentOutOfRangeException(nameof(error)),
-        };
-
+        var key = JsonNamingPolicy.CamelCase.ConvertName(error.Kind.ToString());
         var text = FindLanguages(culture).Select(language => FindText(key, language)).FirstOrDefault(text => text is not null);
         return text?.Replace(Token, error.Text, StringComparison.Ordinal) ?? error.ToString();
     }

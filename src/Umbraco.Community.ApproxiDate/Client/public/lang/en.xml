@@ -6,10 +6,21 @@
     <!-- You can also add circaDay, for text that shows a day. Without it, circa is used. French needs both: "vers mai 1680",
          but "vers le 26 mai 1680". -->
 
-    <!-- Validation messages. In invalidDate, %0% is what the editor entered. -->
+    <!-- Validation messages. %0% is the date that's wrong, as it's stored, e.g. "2015~". -->
     <key alias="notAList">The value must be a list of dates.</key>
     <key alias="invalidDate">'%0%' isn't a valid date.</key>
     <key alias="tooManyDates">A range can only have a start and an end.</key>
     <key alias="endsBeforeStart">The end of a range can't be before its start.</key>
+
+    <!-- Validation messages for dates that the Data Type's settings don't allow -->
+    <key alias="monthRequired">'%0%' must include a month.</key>
+    <key alias="dayRequired">'%0%' must include a day.</key>
+    <key alias="yearOnly">'%0%' can only have a year.</key>
+    <key alias="monthOnly">'%0%' can only have a month and year.</key>
+    <key alias="timeNotAllowed">'%0%' can't have a time.</key>
+    <key alias="rangeNotAllowed">This must be a single date, not a range.</key>
+    <key alias="approximateNotAllowed">'%0%' can't be approximate.</key>
+    <key alias="offsetRequired">'%0%' must have a UTC offset.</key>
+    <key alias="offsetNotAllowed">'%0%' can't have a UTC offset.</key>
   </area>
 </language>

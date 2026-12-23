@@ -11,6 +11,28 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 | 17 LTS | 10 |
 | 19 | 11 |
 
+## Data Type settings
+
+| Setting | Options | Default |
+|---|---|---|
+| Most specific allowed | Year, Month, Day or Time | Time |
+| Least specific allowed | Year, Month or Day. Can't be more specific than the setting above. | Year |
+| Allow ranges | On or off | On |
+| Allow approximate dates | On or off, for both ends of a range | On |
+| UTC offset | Optional, required or never. Only used if times are allowed. | Optional |
+
+For example:
+
+| Field | Most specific | Least specific | Ranges | Approximate |
+|---|---|---|---|---|
+| Historical event | Time | Year | On | On |
+| Date of birth, exact | Day | Day | Off | Off |
+| Date of birth, may be partial | Day | Year | Off | On |
+
+The settings are checked when content is saved or published. Changing them doesn't alter or hide values already stored, but a value that's no longer allowed has to be corrected before its page can be published again.
+
+In C#, read them with `propertyType.DataType.ConfigurationAs<ApproxiDateConfiguration>()`.
+
 ## Delivery API
 
 "c. May 1680 – 1681" is returned as:
@@ -53,6 +75,8 @@ For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers
 ```
 
 To change the English text, put the same `area` in `config/lang/en-GB.user.xml`, or `en-US.user.xml` for US English. Restart the site after changing a language file.
+
+The names and descriptions of the Data Type settings come from the backoffice client instead. Translate them with a [`localization` extension](https://docs.umbraco.com/umbraco-cms/customizing/foundation/localization) that has the same keys as [`en.ts`](src/Umbraco.Community.ApproxiDate/Client/src/localization/en.ts).
 
 ## Development
 
