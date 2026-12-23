@@ -175,14 +175,21 @@ public class FormattingTests
         Assert.Equal(expected, value!.ToString(format, CultureInfo.GetCultureInfo("en-GB")));
     }
 
+    // The patterns are set here because they differ between versions of ICU, which .NET gets them from.
     [Theory]
-    [InlineData("hu-HU", "2020-07-25", "2020. július 25.")]
-    [InlineData("hu-HU", "2020-07-25T14:30", "2020. július 25. 14:30")]
-    [InlineData("lt-LT", "2020-07-25", "2020 m. liepos 25 d.")]
-    [InlineData("lt-LT", "2020-07-25T14:30", "2020 m. liepos 25 d. 14:30")]
-    [InlineData("my-MM", "2020-07-25", "2020၊ ဇူလိုင် 25")] // The comma only joins the weekday
-    public void The_default_text_keeps_the_days_own_suffix_without_the_weekday(string culture, string date, string expected) =>
-        AssertFormat(expected, date, null, culture);
+    [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25", "2020. július 25.")]
+    [InlineData("hu-HU", "yyyy. MMMM d., dddd", "2020-07-25T14:30", "2020. július 25. 14:30")]
+    [InlineData("lt-LT", "yyyy 'm'. MMMM d 'd'., dddd", "2020-07-25", "2020 m. liepos 25 d.")]
+    [InlineData("lt-LT", "yyyy 'm'. MMMM d 'd'., dddd", "2020-07-25T14:30", "2020 m. liepos 25 d. 14:30")]
+    [InlineData("my-MM", "yyyy၊ MMMM d၊ dddd", "2020-07-25", "2020၊ ဇူလိုင် 25")] // The last comma only joins the weekday
+    public void The_default_text_keeps_the_days_own_suffix_without_the_weekday(string culture, string longDatePattern, string date, string expected)
+    {
+        var info = new CultureInfo(culture);
+        info.DateTimeFormat.LongDatePattern = longDatePattern;
+        info.DateTimeFormat.ShortTimePattern = "HH:mm";
+
+        Assert.Equal(expected, PartialDate.Parse(date).ToString(null, info));
+    }
 
     [Fact]
     public void The_circa_format_can_be_changed()
