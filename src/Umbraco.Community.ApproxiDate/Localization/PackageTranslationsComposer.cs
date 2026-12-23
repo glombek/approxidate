@@ -7,16 +7,16 @@ using Umbraco.Cms.Core.Services;
 namespace Umbraco.Community.ApproxiDate.Localization;
 
 /// <summary>Makes formatted dates use Umbraco's language files, in templates as well as the Delivery API.</summary>
-public sealed class CircaTranslationsComposer : IComposer
+public sealed class PackageTranslationsComposer : IComposer
 {
     /// <inheritdoc />
     public void Compose(IUmbracoBuilder builder) =>
-        builder.AddNotificationHandler<UmbracoApplicationStartingNotification, UseCircaTranslations>();
+        builder.AddNotificationHandler<UmbracoApplicationStartingNotification, UseTranslations>();
 
-    private sealed class UseCircaTranslations(ILocalizedTextService localizedTextService)
+    private sealed class UseTranslations(ILocalizedTextService localizedTextService)
         : INotificationHandler<UmbracoApplicationStartingNotification>
     {
         public void Handle(UmbracoApplicationStartingNotification notification) =>
-            PartialFormatOptions.FindApproximateFormat = new CircaTranslations(localizedTextService).Find;
+            PartialFormatOptions.FindApproximateFormat = new PackageTranslations(localizedTextService).FindCircaFormat;
     }
 }

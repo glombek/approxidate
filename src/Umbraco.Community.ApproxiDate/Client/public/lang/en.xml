@@ -3,5 +3,11 @@
   <area alias="approxiDate">
     <!-- An approximate date. %0% is the date, e.g. "c. 2015". -->
     <key alias="circa">c. %0%</key>
+
+    <!-- Validation messages. In invalidDate, %0% is what the editor entered. -->
+    <key alias="notAList">The value must be a list of dates.</key>
+    <key alias="invalidDate">'%0%' isn't a valid date.</key>
+    <key alias="tooManyDates">A range can only have a start and an end.</key>
+    <key alias="endsBeforeStart">The end of a range can't be before its start.</key>
   </area>
 </language>

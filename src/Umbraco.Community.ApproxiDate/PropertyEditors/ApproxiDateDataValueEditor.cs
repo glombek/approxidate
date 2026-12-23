@@ -2,6 +2,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models.Editors;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
 
 namespace Umbraco.Community.ApproxiDate.PropertyEditors;
@@ -15,9 +16,10 @@ internal sealed class ApproxiDateDataValueEditor : DataValueEditor
         IShortStringHelper shortStringHelper,
         IJsonSerializer jsonSerializer,
         IIOHelper ioHelper,
-        DataEditorAttribute attribute)
+        DataEditorAttribute attribute,
+        ILocalizedTextService localizedTextService)
         : base(shortStringHelper, jsonSerializer, ioHelper, attribute) =>
-        Validators.Add(new ApproxiDateValidator(jsonSerializer));
+        Validators.Add(new ApproxiDateValidator(jsonSerializer, localizedTextService));
 
     /// <inheritdoc />
     public override object? FromEditor(ContentPropertyData editorValue, object? currentValue)

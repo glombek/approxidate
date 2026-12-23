@@ -91,13 +91,20 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
     /// <param name="json">The JSON. Nothing, <c>null</c> and <c>[]</c> are valid, and mean there's no value.</param>
     /// <param name="value">The date, or <c>null</c> if there's no value or it isn't valid.</param>
     /// <returns><c>false</c> if the JSON isn't valid.</returns>
-    public static bool TryParseJson(string? json, out ApproxiDate? value) => TryParseJson(json, out value, out _);
+    public static bool TryParseJson(string? json, out ApproxiDate? value) => TryParseJson(json, out value, out ApproxiDateError? _);
 
     /// <inheritdoc cref="TryParseJson(string, out ApproxiDate)" />
     /// <param name="json">The JSON. Nothing, <c>null</c> and <c>[]</c> are valid, and mean there's no value.</param>
     /// <param name="value">The date, or <c>null</c> if there's no value or it isn't valid.</param>
     /// <param name="error">What's wrong with the JSON, in English, or <c>null</c> if it's valid.</param>
     public static bool TryParseJson(string? json, out ApproxiDate? value, [NotNullWhen(false)] out string? error)
+    {
+        var isValid = TryParseJson(json, out value, out ApproxiDateError? reason);
+        error = reason?.ToString();
+        return isValid;
+    }
+
+    internal static bool TryParseJson(string? json, out ApproxiDate? value, [NotNullWhen(false)] out ApproxiDateError? error)
     {
         value = null;
         error = null;
@@ -113,7 +120,7 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
         }
         catch (JsonException)
         {
-            error = "The value must be a list of dates.";
+            error = new(ApproxiDateErrorKind.NotAList);
             return false;
         }
 
@@ -124,7 +131,7 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
 
         if (parts.Length > 2)
         {
-            error = "A range can only have a start and an end.";
+            error = new(ApproxiDateErrorKind.TooManyDates);
             return false;
         }
 
@@ -133,14 +140,14 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
         {
             if (!PartialDate.TryParse(parts[i], out dates[i]))
             {
-                error = $"'{parts[i]}' isn't a valid date.";
+                error = new(ApproxiDateErrorKind.InvalidDate, parts[i]);
                 return false;
             }
         }
 
         if (dates.Length == 2 && dates[1].EndsBefore(dates[0]))
         {
-            error = "The end of a range can't be before its start.";
+            error = new(ApproxiDateErrorKind.EndsBeforeStart);
             return false;
         }
 

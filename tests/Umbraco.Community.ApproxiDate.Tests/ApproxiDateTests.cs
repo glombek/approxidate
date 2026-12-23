@@ -13,7 +13,7 @@ public class ApproxiDateTests
     [InlineData("""["2020-07-25T14:30+01:00","2020-07-25T14:30Z"]""", "2020-07-25T14:30+01:00/2020-07-25T14:30Z")]
     public void Json_round_trips(string json, string edtf)
     {
-        Assert.True(ApproxiDate.TryParseJson(json, out var value, out var error));
+        Assert.True(ApproxiDate.TryParseJson(json, out var value, out string? error));
         Assert.Null(error);
         Assert.Equal(json, value!.ToJson());
         Assert.Equal(edtf, value.ToEdtfString());
@@ -50,7 +50,7 @@ public class ApproxiDateTests
     [InlineData("""["2020-07-25T14:30Z","2020-07-25T14:30+01:00"]""", "The end of a range can't be before its start.")]
     public void Invalid_json_is_rejected_with_a_reason(string json, string expected)
     {
-        Assert.False(ApproxiDate.TryParseJson(json, out var value, out var error));
+        Assert.False(ApproxiDate.TryParseJson(json, out var value, out string? error));
         Assert.Null(value);
         Assert.Equal(expected, error);
     }

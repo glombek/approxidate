@@ -13,15 +13,21 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 
 ## Translations
 
-Approximate dates are shown as "c. 2015". Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extending/language-files) in your site. `%0%` is the date, and can go anywhere in the text.
+Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extending/language-files) in your site. There are two kinds of text:
 
-For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers 2015", in templates and the Delivery API:
+- **Approximate dates**, shown as "c. 2015" in templates and the Delivery API. `%0%` is the date, and can go anywhere in the text.
+- **Validation messages**, shown in the language each editor uses for the backoffice.
+
+[`en.xml`](src/Umbraco.Community.ApproxiDate/Client/public/lang/en.xml) has all the text. Anything you don't translate stays in English.
+
+For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers 2015", and translates one of the messages:
 
 ```xml
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <language alias="fr" intName="French" localName="français" lcid="" culture="fr-FR">
   <area alias="approxiDate">
     <key alias="circa">vers %0%</key>
+    <key alias="invalidDate">« %0% » n'est pas une date valide.</key>
   </area>
 </language>
 ```

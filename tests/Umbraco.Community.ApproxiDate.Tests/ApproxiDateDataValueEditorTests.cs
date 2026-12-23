@@ -1,10 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
+using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.Models.Editors;
 using Umbraco.Cms.Core.Models.Validation;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ApproxiDate.PropertyEditors;
 using Xunit;
 
@@ -16,7 +20,8 @@ public class ApproxiDateDataValueEditorTests
         null!,
         new TestJsonSerializer(),
         null!,
-        new DataEditorAttribute(ApproxiDatePropertyEditor.EditorAlias) { ValueType = ValueTypes.Json });
+        new DataEditorAttribute(ApproxiDatePropertyEditor.EditorAlias) { ValueType = ValueTypes.Json },
+        new LocalizedTextService(new Dictionary<CultureInfo, Lazy<XDocument>>(), NullLogger<LocalizedTextService>.Instance));
 
     [Theory]
     [InlineData("""["2015~","2018"]""", """["2015~","2018"]""")]
