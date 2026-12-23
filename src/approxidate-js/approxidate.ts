@@ -125,13 +125,15 @@ function toDate(date: DateParts) {
   return moment;
 }
 
-/** The formats for a language. Dates are Gregorian, apart from in Thai, as in .NET. */
+/** The formats for a language. */
 function getFormats(locale: string | undefined) {
-  const calendar = new Intl.DateTimeFormat(locale).resolvedOptions().calendar === 'buddhist' ? 'buddhist' : 'gregory';
-  const base = { calendar, timeZone: 'UTC' } as const;
+  // Dates are Gregorian, as in .NET. ICU's Gregorian calendar has no gap before 1582, unlike its other calendars.
+  const base = { calendar: 'gregory', timeZone: 'UTC', numberingSystem: 'latn' } as const;
   // 14:30 and 2:30 PM, as in .NET's short time.
   const is24Hour = /h2[34]/.test(new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle ?? '');
   return {
+    // .NET counts years from the Buddha's birth in Thai, 543 years before the Gregorian calendar.
+    yearOffset: new Intl.DateTimeFormat(locale).resolvedOptions().calendar === 'buddhist' ? 543 : 0,
     year: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric' }),
     month: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long' }),
     day: new Intl.DateTimeFormat(locale, { ...base, year: 'numeric', month: 'long', day: 'numeric' }),
@@ -144,11 +146,16 @@ type Formats = ReturnType<typeof getFormats>;
 /** The text of a date, in parts. A time comes after the date, as in .NET's default format. */
 function toParts(date: DateParts, formats: Formats): Intl.DateTimeFormatPart[] {
   const moment = toDate(date);
-  if (date.specificity !== 'time') {
-    return formats[date.specificity].formatToParts(moment);
+  const dateParts = formats[date.specificity === 'time' ? 'day' : date.specificity].formatToParts(moment)
+    .map((part) => (part.type === 'year' && formats.yearOffset ? { ...part, value: String(date.year + formats.yearOffset) } : part));
+  if (date.specificity === 'year') {
+    // Just the number, as in .NET, rather than "2015." in Hungarian or "2015年" in Japanese.
+    return dateParts.filter((part) => part.type === 'year');
   }
 
-  return [...formats.day.formatToParts(moment), { type: 'literal', value: ' ' }, ...formats.time.formatToParts(moment)];
+  return date.specificity === 'time'
+    ? [...dateParts, { type: 'literal', value: ' ' }, ...formats.time.formatToParts(moment)]
+    : dateParts;
 }
 
 const join = (parts: Intl.DateTimeFormatPart[]) => parts.map((part) => part.value).join('');
@@ -185,9 +192,7 @@ function formatShortRange(from: DateParts, to: DateParts, formats: Formats): str
   const sharesDay = sharesMonth && from.day === to.day;
   switch (from.specificity) {
     case 'year': {
-      // Just the years, as in .NET's yyyy.
-      const year = (date: DateParts) => formats.year.formatToParts(toDate(date)).find((part) => part.type === 'year')!.value;
-      return `${year(from)}–${year(to)}`;
+      return `${join(toParts(from, formats))}–${join(toParts(to, formats))}`;
     }
     case 'month':
     case 'day':
