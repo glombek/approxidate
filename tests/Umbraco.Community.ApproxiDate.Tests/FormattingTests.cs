@@ -176,11 +176,12 @@ public class FormattingTests
     }
 
     [Fact]
-    public void The_circa_prefix_can_be_changed()
+    public void The_circa_format_can_be_changed()
     {
-        var options = new PartialFormatOptions { ApproximatePrefix = "about " };
+        var options = new PartialFormatOptions { ApproximateFormat = "{0} or so" };
         ApproxiDate date = PartialDate.FromYear(2015).Approximately();
-        Assert.Equal("about 2015", date.ToString(null, CultureInfo.InvariantCulture, options));
+        Assert.Equal("2015 or so", date.ToString(null, CultureInfo.InvariantCulture, options));
+        Assert.Throws<ArgumentException>(() => new PartialFormatOptions { ApproximateFormat = "about" });
     }
 
     [Fact]

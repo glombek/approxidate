@@ -11,6 +11,23 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 | 17 LTS | 10 |
 | 19 | 11 |
 
+## Translations
+
+Approximate dates are shown as "c. 2015". Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extending/language-files) in your site. `%0%` is the date, and can go anywhere in the text.
+
+For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers 2015", in templates and the Delivery API:
+
+```xml
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<language alias="fr" intName="French" localName="français" lcid="" culture="fr-FR">
+  <area alias="approxiDate">
+    <key alias="circa">vers %0%</key>
+  </area>
+</language>
+```
+
+To change the English text, put the same `area` in `config/lang/en-GB.user.xml`, or `en-US.user.xml` for US English. Restart the site after changing a language file.
+
 ## Development
 
 You need the .NET 11 SDK, the .NET 10 runtime (including ASP.NET Core) and Node.js 24.13 or later.

@@ -23,7 +23,7 @@ internal static class PartialDateFormatter
             ? FormatStandard(date, format, ref culture, options)
             : FormatCustom(date, format, culture, options);
 
-        return date.IsApproximate && text.Length > 0 ? options.ApproximatePrefix + text : text;
+        return date.IsApproximate && text.Length > 0 ? options.FormatApproximate(text, provider) : text;
     }
 
     private static string FormatStandard(PartialDate date, string? format, ref DateTimeFormatInfo culture, PartialFormatOptions options)

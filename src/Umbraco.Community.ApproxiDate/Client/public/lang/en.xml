@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<language alias="en" intName="English (UK)" localName="English (UK)" lcid="" culture="en-GB">
+  <area alias="approxiDate">
+    <!-- An approximate date. %0% is the date, e.g. "c. 2015". -->
+    <key alias="circa">c. %0%</key>
+  </area>
+</language>

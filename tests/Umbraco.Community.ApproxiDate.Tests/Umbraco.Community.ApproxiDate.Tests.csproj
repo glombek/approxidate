@@ -11,5 +11,6 @@
 
   <ItemGroup>
     <None Include="../../src/Umbraco.Community.ApproxiDate/Client/src/constants.ts" Link="constants.ts" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Umbraco.Community.ApproxiDate/Client/public/lang/en.xml" Link="en.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
