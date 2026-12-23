@@ -1,6 +1,6 @@
 /**
- * Formats ApproxiDate values for people, and works out ages from them, in the browser or Node.js. It has no dependencies,
- * so it can be copied into a front end as it is.
+ * Formats ApproxiDate values for people, and works out ages from them, in the browser or Node.js. It has no dependencies:
+ * install it from this folder (see the README), or copy this file into a front end as it is.
  *
  * It takes a value as the Umbraco Delivery API returns it, or as it's stored (`["2015~","2018"]`), and writes it with the
  * browser's own date formats (`Intl`): "c. 2015", "March–August 2018", "25 July 2020 14:30". Ranges are shortened in the
