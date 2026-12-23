@@ -7,6 +7,7 @@ internal enum ApproxiDateErrorKind
     InvalidDate,
     TooManyDates,
     EndsBeforeStart,
+    Unfinished,
 
     // Valid dates that a Data Type's settings don't allow
     MonthRequired,
@@ -32,6 +33,7 @@ internal sealed record ApproxiDateError(ApproxiDateErrorKind Kind, string? Text 
         ApproxiDateErrorKind.InvalidDate => $"'{Text}' isn't a valid date.",
         ApproxiDateErrorKind.TooManyDates => "A range can only have a start and an end.",
         ApproxiDateErrorKind.EndsBeforeStart => "The end of a range can't be before its start.",
+        ApproxiDateErrorKind.Unfinished => "The date isn't finished, or doesn't exist.",
         ApproxiDateErrorKind.MonthRequired => $"'{Text}' must include a month.",
         ApproxiDateErrorKind.DayRequired => $"'{Text}' must include a day.",
         ApproxiDateErrorKind.YearOnly => $"'{Text}' can only have a year.",

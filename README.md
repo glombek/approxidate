@@ -4,6 +4,12 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 
 > **Status:** early development. Nothing has been released yet; see the [issues](https://github.com/glombek/approxidate/issues) for progress.
 
+## Entering dates
+
+Editors fill in only the parts of a date they know: a year, a month and year, or a full date with an optional time and UTC offset. "Pick a full date" opens the browser's calendar. The fields follow the order of the editor's backoffice language, and the Data Type settings decide which of them appear.
+
+A date that's unfinished, such as a day with no month, or that doesn't exist, such as 31 February, can't be published. **It isn't kept in a saved draft either**, and nor is the other end of its range. A message tells the editor what to correct.
+
 ## Requirements
 
 | Umbraco | .NET |
@@ -76,7 +82,7 @@ For example, `App_Plugins/ApproxiDate/lang/fr.xml` makes French dates read "vers
 
 To change the English text, put the same `area` in `config/lang/en-GB.user.xml`, or `en-US.user.xml` for US English. Restart the site after changing a language file.
 
-The names and descriptions of the Data Type settings come from the backoffice client instead. Translate them with a [`localization` extension](https://docs.umbraco.com/umbraco-cms/customizing/foundation/localization) that has the same keys as [`en.ts`](src/Umbraco.Community.ApproxiDate/Client/src/localization/en.ts).
+The text in the date editor and the Data Type settings comes from the backoffice client instead. Translate them with a [`localization` extension](https://docs.umbraco.com/umbraco-cms/customizing/foundation/localization) that has the same keys as [`en.ts`](src/Umbraco.Community.ApproxiDate/Client/src/localization/en.ts).
 
 ## Development
 
@@ -88,6 +94,7 @@ Build the backoffice client first, as the .NET projects include its output:
 cd src/Umbraco.Community.ApproxiDate/Client
 npm ci
 npm run build    # or: npm run watch
+npm test
 ```
 
 Then, from the repository root:

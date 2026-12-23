@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.Models.Editors;
@@ -129,6 +130,29 @@ public class ApproxiDateDataValueEditorTests
 
         Assert.Equal("""["2015~","2018"]""", _editor.FromEditor(value, null));
     }
+
+    [Fact]
+    public void Unfinished_dates_are_reported_but_not_kept()
+    {
+        const string json = """{"unfinished":{"from":{"year":"","month":3,"approximate":false}}}""";
+        foreach (var value in new object?[] { json, JsonNode.Parse(json) })
+        {
+            Assert.Equal("The date isn't finished, or doesn't exist.", Assert.Single(Validate(value, required: true)).ErrorMessage);
+            Assert.Null(_editor.FromEditor(new ContentPropertyData(value, null), """["2018"]"""));
+        }
+    }
+
+    [Fact]
+    public void Agrees_with_the_backoffice_client()
+    {
+        // The client's date-check.test.ts checks the date editor against the same file.
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+        var cases = JsonSerializer.Deserialize<SharedCase[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "validation-cases.json")), options)!;
+
+        Assert.All(cases, c => Assert.Equal(c.Valid, Validate(c.Value.ToJsonString(), c.Settings).Count == 0));
+    }
+
+    private sealed record SharedCase(JsonArray Value, ApproxiDateConfiguration Settings, bool Valid);
 
     /// <summary>Checks the date on its own, and at either end of a range with a date that's always allowed.</summary>
     private void AssertBothEnds(ApproxiDateConfiguration settings, string date, string? expected)
