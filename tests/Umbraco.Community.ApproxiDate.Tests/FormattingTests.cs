@@ -57,6 +57,33 @@ public class FormattingTests
     }
 
     [Theory]
+    [InlineData("0416", null, "en-GB", "416")]
+    [InlineData("0850~", null, "en-GB", "c. 850")]
+    [InlineData("0079-10", null, "en-GB", "October 79")]
+    [InlineData("0079-08-24", null, "en-GB", "24 August 79")]
+    [InlineData("0079-08-24T13:00", null, "en-GB", "24 August 79 13:00")]
+    [InlineData("0005", null, "en-GB", "5")]
+    [InlineData("0079-08-24", null, "en-US", "August 24, 79")]
+    [InlineData("0079-08-24", null, "ja-JP", "79年8月24日")]
+    [InlineData("0079", null, "th-TH", "622")]
+    [InlineData("0500", null, "th-TH", "1043")]
+    // The month still changes form next to a day.
+    [InlineData("0966-04-14", null, "pl-PL", "14 kwietnia 966")]
+    // A format from the caller works as it does in .NET.
+    [InlineData("0416", "yyyy", "en-GB", "0416")]
+    [InlineData("0079-08-24", "d MMMM yyyy", "en-GB", "24 August 0079")]
+    [InlineData("0079-08-24", "d", "en-GB", "24/08/0079")]
+    public void Only_the_default_text_leaves_out_leading_zeros_in_the_year(string date, string? format, string culture, string expected) =>
+        AssertFormat(expected, date, format, culture);
+
+    [Fact]
+    public void Leading_zeros_are_left_out_next_to_placeholders()
+    {
+        var options = new PartialFormatOptions { Missing = MissingPartHandling.Placeholder };
+        Assert.Equal("-- October 79 --:--", PartialDate.Parse("0079-10").ToString(null, CultureInfo.GetCultureInfo("en-GB"), options));
+    }
+
+    [Theory]
     [InlineData("2018", "D", "2018")]
     [InlineData("2018-03", "D", "March 2018")]
     [InlineData("2018-03", "d", "March 2018")]
