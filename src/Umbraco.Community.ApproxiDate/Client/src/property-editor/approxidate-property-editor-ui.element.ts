@@ -86,16 +86,19 @@ export class ApproxiDatePropertyEditorUiElement
   constructor() {
     super();
     this.consumeContext(UMB_PROPERTY_DATASET_CONTEXT, (context) => {
+      // There's briefly no context while Umbraco moves to another language.
       const editing = context && `${context.getUnique()} ${context.getVariantId()}`;
+      if (!editing || editing === this.#editing) {
+        return;
+      }
+
       const isFirst = this.#editing === undefined;
-      if (editing !== this.#editing) {
-        this.#editing = editing;
-        if (isFirst) {
-          this.#enteredIn = editing;
-        } else {
-          // The value may still be the previous one, so this doesn't count as entered here.
-          this.#read(this.value);
-        }
+      this.#editing = editing;
+      if (isFirst) {
+        this.#enteredIn = editing;
+      } else {
+        // The value may still be the previous one, so this doesn't count as entered here.
+        this.#read(this.value);
       }
     });
     this.addValidator("customError", () => this.#getMessage(), () => this._isUnreadable || this.#problem !== undefined);
