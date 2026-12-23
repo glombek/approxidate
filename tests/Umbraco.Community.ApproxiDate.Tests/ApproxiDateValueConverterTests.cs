@@ -88,6 +88,14 @@ public class ApproxiDateValueConverterTests
         Assert.Equal("März 2018", value.Formatted);
     }
 
+    [Fact]
+    public void Delivery_api_text_follows_the_Windows_users_date_settings_as_templates_do()
+    {
+        // Other systems don't have these settings, so this only checks that .NET is asked for them.
+        Assert.True(ApproxiDateValueConverter.FindCulture("en-GB")!.UseUserOverride);
+        Assert.Null(ApproxiDateValueConverter.FindCulture("not-a-culture"));
+    }
+
     private object? Convert(object? source) => _converter.ConvertSourceToIntermediate(null!, null!, source, false);
 
     private sealed class TestVariationContextAccessor : IVariationContextAccessor

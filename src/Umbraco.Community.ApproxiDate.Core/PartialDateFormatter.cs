@@ -32,7 +32,8 @@ internal static class PartialDateFormatter
         {
             // The default is the long date and short time, without the day of the week.
             var longDate = WithoutWeekday(culture.LongDatePattern);
-            return FormatCustom(date, FallBack($"{longDate} {culture.ShortTimePattern}", longDate, culture), culture, options);
+            var defaultPattern = FallBack($"{longDate} {culture.ShortTimePattern}", longDate, culture);
+            return FormatCustom(date, WithoutYearPadding(defaultPattern, date, culture), culture, options);
         }
 
         if (format == "s")
@@ -100,6 +101,38 @@ internal static class PartialDateFormatter
         // Formatting the whole pattern at once lets .NET pick the right form of the month name next to a day.
         var local = date.GetStartDate().ToDateTime(date.Time ?? TimeOnly.MinValue);
         return new DateTimeOffset(local, date.Offset ?? TimeSpan.Zero).ToString(pattern, culture);
+    }
+
+    /// <summary>
+    /// Writes a year before 1000 into the pattern as text, because <c>yyyy</c> would show it with leading zeros.
+    /// </summary>
+    private static string WithoutYearPadding(string pattern, PartialDate date, DateTimeFormatInfo culture)
+    {
+        // The culture's year, which is 543 later in Thailand.
+        var year = culture.Calendar.GetYear(date.GetStartDate().ToDateTime(TimeOnly.MinValue));
+        if (year >= 1000)
+        {
+            return pattern;
+        }
+
+        var (fields, literals) = Tokenise(pattern);
+        var result = new StringBuilder();
+        AppendLiteral(result, literals[0]);
+        for (var i = 0; i < fields.Count; i++)
+        {
+            if (fields[i].StartsWith("yyy", StringComparison.Ordinal))
+            {
+                AppendLiteral(result, year.ToString(CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                result.Append(fields[i]);
+            }
+
+            AppendLiteral(result, literals[i + 1]);
+        }
+
+        return result.ToString();
     }
 
     private static string ReplaceMissing(List<string> fields, List<string> literals, List<bool> isKnown)
