@@ -29,3 +29,10 @@ node_modules/
 appsettings.*.local.json
 .DS_Store
 Thumbs.db
+
+# Backoffice client build output
+src/Umbraco.Community.ApproxiDate/wwwroot/
+
+# JSON schemas Umbraco copies in on build
+demo/**/appsettings-schema*.json
+demo/**/umbraco-package-schema.json

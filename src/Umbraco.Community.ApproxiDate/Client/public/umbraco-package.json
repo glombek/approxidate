@@ -1,0 +1,14 @@
+{
+  "id": "Umbraco.Community.ApproxiDate",
+  "name": "ApproxiDate",
+  "version": "0.1.0-alpha",
+  "allowTelemetry": true,
+  "extensions": [
+    {
+      "type": "bundle",
+      "alias": "Umbraco.Community.ApproxiDate.Bundle",
+      "name": "ApproxiDate Bundle",
+      "js": "/App_Plugins/ApproxiDate/approxidate.js"
+    }
+  ]
+}

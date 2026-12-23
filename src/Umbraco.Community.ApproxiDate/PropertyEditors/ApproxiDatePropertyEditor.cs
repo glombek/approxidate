@@ -1,0 +1,21 @@
+using Umbraco.Cms.Core.PropertyEditors;
+
+namespace Umbraco.Community.ApproxiDate.PropertyEditors;
+
+/// <summary>
+/// The server side of the ApproxiDate property editor. Stores its value as JSON.
+/// </summary>
+[DataEditor(EditorAlias, ValueType = ValueTypes.Json, ValueEditorIsReusable = true)]
+public class ApproxiDatePropertyEditor : DataEditor
+{
+    /// <summary>
+    /// The schema alias. The client's constants.ts must use the same value.
+    /// </summary>
+    public const string EditorAlias = "Umbraco.Community.ApproxiDate";
+
+    /// <summary>Creates the property editor.</summary>
+    public ApproxiDatePropertyEditor(IDataValueEditorFactory dataValueEditorFactory)
+        : base(dataValueEditorFactory)
+    {
+    }
+}

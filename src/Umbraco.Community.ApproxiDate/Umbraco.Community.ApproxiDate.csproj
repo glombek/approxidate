@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <Description>An Umbraco property editor for approximate dates: partial dates, date ranges and circa dates.</Description>
+    <PackageTags>umbraco;umbraco-marketplace;property-editor;date</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <ClientBundle>$(MSBuildProjectDirectory)/wwwroot/App_Plugins/ApproxiDate/approxidate.js</ClientBundle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Umbraco.Cms.Core" />
+    <ProjectReference Include="../Umbraco.Community.ApproxiDate.Core/Umbraco.Community.ApproxiDate.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The client source isn't part of the package; its build output in wwwroot is -->
+    <Content Remove="Client/**" />
+    <None Remove="Client/**" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- wwwroot is generated, so don't let anyone run or ship a package without the backoffice client by accident -->
+  <Target Name="WarnIfClientMissing" BeforeTargets="Build" Condition="!Exists('$(ClientBundle)')">
+    <Warning Text="The backoffice client hasn't been built. Run 'npm ci' and 'npm run build' in src/Umbraco.Community.ApproxiDate/Client, then build again." />
+  </Target>
+  <Target Name="ErrorIfClientMissing" BeforeTargets="GenerateNuspec" Condition="!Exists('$(ClientBundle)')">
+    <Error Text="Can't pack without the backoffice client. Run 'npm ci' and 'npm run build' in src/Umbraco.Community.ApproxiDate/Client first." />
+  </Target>
+</Project>

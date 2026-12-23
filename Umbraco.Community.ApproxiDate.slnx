@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Umbraco.Community.ApproxiDate.Core/Umbraco.Community.ApproxiDate.Core.csproj" />
+    <Project Path="src/Umbraco.Community.ApproxiDate/Umbraco.Community.ApproxiDate.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Umbraco.Community.ApproxiDate.Tests/Umbraco.Community.ApproxiDate.Tests.csproj" />
+  </Folder>
+  <Folder Name="/demo/">
+    <Project Path="demo/Umbraco.Community.ApproxiDate.Demo/Umbraco.Community.ApproxiDate.Demo.csproj" />
+  </Folder>
+</Solution>

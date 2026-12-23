@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- NuGet metadata, used by the projects that set IsPackable -->
+  <PropertyGroup>
+    <Version>0.1.0-alpha</Version>
+    <Authors>glombek</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/glombek/approxidate</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/glombek/approxidate</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>
