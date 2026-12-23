@@ -12,7 +12,7 @@ namespace Umbraco.Community.ApproxiDate;
 /// </remarks>
 public readonly partial struct PartialDate : IEquatable<PartialDate>, IComparable<PartialDate>, IComparable, ISpanParsable<PartialDate>
 {
-    // Stored relative to year 1 so that default(PartialDate) is a valid value.
+    // A struct's default is all zeros, so this is stored relative to year 1 to make that a valid date.
     private readonly int _yearsAfterYearOne;
 
     private PartialDate(int year, int? month, int? day, TimeOnly? time, TimeSpan? offset, bool isApproximate)
