@@ -73,7 +73,7 @@ public sealed partial record ApproxiDate : IComparable<ApproxiDate>, IComparable
     }
 
     // The local dates of a range across the date line can go backwards, even though the moments don't.
-    private (DateOnly First, DateOnly Last) GetDays()
+    internal (DateOnly First, DateOnly Last) GetDays()
     {
         var (start, end) = (GetStartDate(), GetEndDate());
         return start <= end ? (start, end) : (end, start);

@@ -40,12 +40,12 @@ public sealed record PartialFormatOptions
     internal const string DateToken = "{0}";
 
     /// <summary>
-    /// Finds the translated format for a culture. The Umbraco package sets this at startup, as templates format dates
-    /// without access to its services.
+    /// Finds the translated format for a culture, given whether the text shows a day. The Umbraco package sets this at
+    /// startup, as templates format dates without access to its services.
     /// </summary>
-    internal static Func<CultureInfo, string?>? FindApproximateFormat { get; set; }
+    internal static Func<CultureInfo, bool, string?>? FindApproximateFormat { get; set; }
 
-    internal string FormatApproximate(string date, IFormatProvider? provider)
+    internal string FormatApproximate(string date, bool showsDay, IFormatProvider? provider)
     {
         var culture = provider switch
         {
@@ -53,7 +53,7 @@ public sealed record PartialFormatOptions
             CultureInfo info => info,
             _ => CultureInfo.InvariantCulture,
         };
-        var format = ApproximateFormat ?? FindApproximateFormat?.Invoke(culture) ?? $"c. {DateToken}";
+        var format = ApproximateFormat ?? FindApproximateFormat?.Invoke(culture, showsDay) ?? $"c. {DateToken}";
         return format.Replace(DateToken, date, StringComparison.Ordinal);
     }
 }

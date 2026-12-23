@@ -9,13 +9,38 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
     private const string Area = "approxiDate";
     private const string Token = "%0%";
 
+    private static readonly CultureInfo _fallback = CultureInfo.GetCultureInfo("en-US");
+
     /// <summary>
     /// Gets how to write an approximate date, as a <see cref="PartialFormatOptions.ApproximateFormat"/>. Returns
     /// <c>null</c> if there's no translation, or it would lose the date.
     /// </summary>
-    public string? FindCircaFormat(CultureInfo culture) =>
-        Find("circa", culture, text => text.Contains(Token, StringComparison.Ordinal))
-            ?.Replace(Token, PartialFormatOptions.DateToken, StringComparison.Ordinal);
+    /// <param name="culture">The culture.</param>
+    /// <param name="showsDay">
+    /// Whether the text shows a day, which some languages word differently: "vers mai 1680", but "vers le 26 mai 1680".
+    /// </param>
+    public string? FindCircaFormat(CultureInfo culture, bool showsDay)
+    {
+        foreach (var language in FindLanguages(culture))
+        {
+            var text = (showsDay ? FindCircaDay(language) : null) ?? FindText("circa", language);
+            if (text is not null && text.Contains(Token, StringComparison.Ordinal))
+            {
+                return text.Replace(Token, PartialFormatOptions.DateToken, StringComparison.Ordinal);
+            }
+        }
+
+        return null;
+    }
+
+    private string? FindCircaDay(CultureInfo language)
+    {
+        var text = FindText("circaDay", language);
+
+        // Umbraco uses US English for anything a language doesn't have. The language's own circa is better than that.
+        var isFromEnglish = language.Name != _fallback.Name && text == FindText("circaDay", _fallback);
+        return isFromEnglish || text?.Contains(Token, StringComparison.Ordinal) != true ? null : text;
+    }
 
     /// <summary>Gets the message for an error, or the English one if there's no translation.</summary>
     public string GetMessage(ApproxiDateError error, CultureInfo culture)
@@ -29,11 +54,12 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
             _ => throw new ArgumentOutOfRangeException(nameof(error)),
         };
 
-        return Find(key, culture, _ => true)?.Replace(Token, error.Text, StringComparison.Ordinal) ?? error.ToString();
+        var text = FindLanguages(culture).Select(language => FindText(key, language)).FirstOrDefault(text => text is not null);
+        return text?.Replace(Token, error.Text, StringComparison.Ordinal) ?? error.ToString();
     }
 
-    /// <summary>Looks in the culture, then its parents, e.g. fr-CA then fr.</summary>
-    private string? Find(string key, CultureInfo culture, Func<string, bool> isUsable)
+    /// <summary>Finds the languages Umbraco has for the culture, then its parents, e.g. fr-CA then fr.</summary>
+    private IEnumerable<CultureInfo> FindLanguages(CultureInfo culture)
     {
         for (var current = culture; !current.Equals(CultureInfo.InvariantCulture); current = current.Parent)
         {
@@ -41,19 +67,17 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
             var supported = localizedTextService.ConvertToSupportedCultureWithRegionCode(current);
 
             // Umbraco logs a warning each time it's asked for a language it doesn't have, so check first.
-            if (!localizedTextService.GetSupportedCultures().Contains(supported))
+            if (localizedTextService.GetSupportedCultures().Contains(supported))
             {
-                continue;
-            }
-
-            // Umbraco returns the key in brackets if there's no text for it.
-            var text = localizedTextService.Localize(Area, key, supported);
-            if (text != $"[{key}]" && isUsable(text))
-            {
-                return text;
+                yield return supported;
             }
         }
+    }
 
-        return null;
+    private string? FindText(string key, CultureInfo language)
+    {
+        // Umbraco returns the key in brackets if there's no text for it.
+        var text = localizedTextService.Localize(Area, key, language);
+        return text == $"[{key}]" ? null : text;
     }
 }

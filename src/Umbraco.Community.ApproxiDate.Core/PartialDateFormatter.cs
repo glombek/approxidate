@@ -11,8 +11,13 @@ internal static class PartialDateFormatter
 {
     private const string Placeholder = "--";
 
-    public static string Format(PartialDate date, string? format, IFormatProvider? provider, PartialFormatOptions options)
+    public static string Format(PartialDate date, string? format, IFormatProvider? provider, PartialFormatOptions options) =>
+        Format(date, format, provider, options, out _);
+
+    // showsDay is whether the text includes a day, as "circa" can be worded differently with one.
+    internal static string Format(PartialDate date, string? format, IFormatProvider? provider, PartialFormatOptions options, out bool showsDay)
     {
+        showsDay = false;
         if (format is "O" or "o")
         {
             return date.ToEdtfString();
@@ -20,20 +25,20 @@ internal static class PartialDateFormatter
 
         var culture = GetFormatInfo(provider);
         var text = string.IsNullOrEmpty(format) || format.Length == 1
-            ? FormatStandard(date, format, ref culture, options)
-            : FormatCustom(date, format, culture, options);
+            ? FormatStandard(date, format, ref culture, options, out showsDay)
+            : FormatCustom(date, format, culture, options, out showsDay);
 
-        return date.IsApproximate && text.Length > 0 ? options.FormatApproximate(text, provider) : text;
+        return date.IsApproximate && text.Length > 0 ? options.FormatApproximate(text, showsDay, provider) : text;
     }
 
-    private static string FormatStandard(PartialDate date, string? format, ref DateTimeFormatInfo culture, PartialFormatOptions options)
+    private static string FormatStandard(PartialDate date, string? format, ref DateTimeFormatInfo culture, PartialFormatOptions options, out bool showsDay)
     {
         if (string.IsNullOrEmpty(format))
         {
             // The default is the long date and short time, without the day of the week.
             var longDate = WithoutWeekday(culture.LongDatePattern);
             var defaultPattern = FallBack($"{longDate} {culture.ShortTimePattern}", longDate, culture);
-            return FormatCustom(date, WithoutYearPadding(defaultPattern, date, culture), culture, options);
+            return FormatCustom(date, WithoutYearPadding(defaultPattern, date, culture), culture, options, out showsDay);
         }
 
         if (format == "s")
@@ -58,7 +63,7 @@ internal static class PartialDateFormatter
             _ => throw new FormatException($"'{format}' isn't a date format."),
         };
 
-        return FormatCustom(date, pattern, culture, options);
+        return FormatCustom(date, pattern, culture, options, out showsDay);
 
         // The culture has its own patterns for less specific dates, which read better than a longer one with parts removed.
         string FallBack(string dateAndTime, string dateOnly, DateTimeFormatInfo info) => options.Missing != MissingPartHandling.Strip
@@ -72,10 +77,11 @@ internal static class PartialDateFormatter
             };
     }
 
-    private static string FormatCustom(PartialDate date, string pattern, DateTimeFormatInfo culture, PartialFormatOptions options)
+    private static string FormatCustom(PartialDate date, string pattern, DateTimeFormatInfo culture, PartialFormatOptions options, out bool showsDay)
     {
         var (fields, literals) = Tokenise(pattern);
         var isKnown = fields.ConvertAll(field => IsKnown(date, field));
+        showsDay = date.Day is not null && fields.Exists(field => field[0] == 'd');
 
         if (isKnown.Contains(false))
         {
