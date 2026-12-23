@@ -13,7 +13,7 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 
 ## Translations
 
-Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extending/language-files) in your site. There are two kinds of text:
+Only English is included, but you can add other languages with an [Umbraco language file](https://docs.umbraco.com/umbraco-cms/extend-your-project/server-side-extensions/language-files/net-localization) in your site. There are two kinds of text:
 
 - **Approximate dates**, shown as "c. 2015" in templates and the Delivery API. `%0%` is the date, and can go anywhere in the text.
 - **Validation messages**, shown in the language each editor uses for the backoffice.
