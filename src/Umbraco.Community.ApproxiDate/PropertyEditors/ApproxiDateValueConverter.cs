@@ -62,7 +62,7 @@ public class ApproxiDateValueConverter : PropertyValueConverterBase, IDeliveryAp
         ?? FindCulture(_defaultCultureAccessor.DefaultCulture)
         ?? CultureInfo.CurrentCulture;
 
-    private static CultureInfo? FindCulture(string? name)
+    internal static CultureInfo? FindCulture(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -72,7 +72,11 @@ public class ApproxiDateValueConverter : PropertyValueConverterBase, IDeliveryAp
         try
         {
             // The header can hold anything, so ignore names that aren't real cultures.
-            return CultureInfo.GetCultureInfo(name, predefinedOnly: true);
+            var culture = CultureInfo.GetCultureInfo(name, predefinedOnly: true);
+
+            // GetCultureInfo leaves out the date settings of the Windows user the site runs as, but templates use them if
+            // the page is in that user's language. This includes them, so that both give the same text.
+            return new CultureInfo(culture.Name);
         }
         catch (CultureNotFoundException)
         {
