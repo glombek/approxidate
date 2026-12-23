@@ -26,8 +26,14 @@ internal sealed class ApproxiDateDataValueEditor : DataValueEditor
     {
         var json = base.FromEditor(editorValue, currentValue) as string;
 
+        if (UnfinishedDate.IsMatch(json))
+        {
+            return null;
+        }
+
         // An invalid value is kept as it is. Dropping it would lose what the editor typed and let the page be published
-        // without it, where keeping it means validation still reports it.
+        // without it, where keeping it means validation still reports it. The date editor only sends
+        // these for real dates that break a rule.
         return ApproxiDate.TryParseJson(json, out var value) ? value?.ToJson() : json;
     }
 }

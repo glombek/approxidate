@@ -23,6 +23,11 @@ internal sealed class ApproxiDateValidator(IJsonSerializer jsonSerializer, ILoca
         PropertyValidationContext validationContext)
     {
         var json = value as string ?? (value is null ? null : jsonSerializer.Serialize(value));
+        if (UnfinishedDate.IsMatch(json))
+        {
+            return [ToResult(new(ApproxiDateErrorKind.Unfinished))];
+        }
+
         if (!ApproxiDate.TryParseJson(json, out var date, out ApproxiDateError? error))
         {
             return [ToResult(error)];

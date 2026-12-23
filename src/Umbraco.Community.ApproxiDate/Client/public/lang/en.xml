@@ -11,6 +11,7 @@
     <key alias="invalidDate">'%0%' isn't a valid date.</key>
     <key alias="tooManyDates">A range can only have a start and an end.</key>
     <key alias="endsBeforeStart">The end of a range can't be before its start.</key>
+    <key alias="unfinished">The date isn't finished, or doesn't exist.</key>
 
     <!-- Validation messages for dates that the Data Type's settings don't allow -->
     <key alias="monthRequired">'%0%' must include a month.</key>

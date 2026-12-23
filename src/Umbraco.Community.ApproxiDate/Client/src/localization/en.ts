@@ -1,6 +1,6 @@
 import type { UmbLocalizationDictionary } from "@umbraco-cms/backoffice/localization-api";
 
-/** Text shown in the backoffice. Validation messages are in public/lang, as they come from the server. */
+/** Text shown in the backoffice. Messages from the server's own checks are in public/lang. */
 export default {
   approxiDate: {
     mostSpecific: "Most specific allowed",
@@ -20,5 +20,42 @@ export default {
     utcOffsetOptional: "Optional: can be left unknown",
     utcOffsetRequired: "Required: every time needs one",
     utcOffsetNever: "Never: local times only",
+
+    // The date editor
+    from: "Start date",
+    to: "End date",
+    approximate: "Approximate",
+    pickDate: "Pick a full date",
+    addTime: "Add time",
+    removeTime: "Remove time",
+    addEnd: "Add end date",
+    removeEnd: "Remove end date",
+    clear: "Clear",
+    choose: "Choose…",
+    unknown: "Unknown",
+    required: "required",
+    circa: "c. {0}",
+
+    // What to correct
+    yearMissing: "Enter a year.",
+    yearInvalid: "The year must be a number from 1 to 9999.",
+    monthMissing: "Choose a month.",
+    dayMissing: "Choose a day.",
+    dayLeftOver: "Only a year is allowed. Set the day to -- too.",
+    timeMissing: "Enter a time, or remove it.",
+    dayInvalid: "This month doesn't have that many days.",
+    outOfRange: "This time is too close to the start of year 1 or the end of year 9999 for its UTC offset.",
+    notSaved: "Until then this date isn't saved, even in a draft.",
+    monthRequired: "Choose a month.",
+    dayRequired: "Choose a day.",
+    yearOnly: "Only a year is allowed. Set the other fields to --.",
+    monthOnly: "Only a month and year are allowed. Set the day to --.",
+    timeNotAllowed: "A time isn't allowed. Remove it.",
+    offsetRequired: "Choose a UTC offset.",
+    offsetNotAllowed: "A UTC offset isn't allowed. Set it to Unknown.",
+    approximateNotAllowed: "Approximate dates aren't allowed.",
+    rangeNotAllowed: "Only a single date is allowed. Remove the end date.",
+    endsBeforeStart: "The end date can't be before the start date.",
+    unreadable: "The saved value isn't a valid date: {0}. Enter a date to replace it, or clear it.",
   },
 } satisfies UmbLocalizationDictionary;

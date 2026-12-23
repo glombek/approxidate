@@ -26,11 +26,12 @@ jobs:
             10.0.x
             11.0.x
 
-      - name: Build client
+      - name: Build and test client
         working-directory: ${{ env.CLIENT }}
         run: |
           npm ci
           npm run build
+          npm test
 
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
