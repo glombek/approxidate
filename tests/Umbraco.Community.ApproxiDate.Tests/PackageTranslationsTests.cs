@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Umbraco.Cms.Core.Services;
@@ -43,11 +44,11 @@ public class PackageTranslationsTests
     public void The_shipped_messages_match_the_built_in_English()
     {
         // Find falls back to the built-in text if a key is missing, so check the file itself.
-        var shipped = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "en.xml")).Descendants("key").Select(key => key.Value).ToList();
+        var shipped = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "en.xml")).Descendants("key").ToDictionary(key => key.Attribute("alias")!.Value, key => key.Value);
 
         foreach (var kind in Enum.GetValues<ApproxiDateErrorKind>())
         {
-            Assert.Contains(new ApproxiDateError(kind, "%0%").ToString(), shipped);
+            Assert.Equal(new ApproxiDateError(kind, "%0%").ToString(), shipped[JsonNamingPolicy.CamelCase.ConvertName(kind.ToString())]);
             Assert.Equal(
                 new ApproxiDateError(kind, "x").ToString(),
                 _translations.GetMessage(new ApproxiDateError(kind, "x"), CultureInfo.GetCultureInfo("en-US")));

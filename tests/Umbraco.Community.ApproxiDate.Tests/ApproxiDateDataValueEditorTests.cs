@@ -59,8 +59,94 @@ public class ApproxiDateDataValueEditorTests
         Assert.NotEmpty(Validate("[]", required: true));
     }
 
-    private List<System.ComponentModel.DataAnnotations.ValidationResult> Validate(object? value, bool required = false) =>
-        _editor.Validate(value, required, null, PropertyValidationContext.Empty()).ToList();
+    [Theory]
+    [InlineData(DateSpecificity.Month, "2015", "'2015' must include a month.")]
+    [InlineData(DateSpecificity.Month, "2015-03", null)]
+    [InlineData(DateSpecificity.Day, "2015-03", "'2015-03' must include a day.")]
+    [InlineData(DateSpecificity.Day, "2015-03-02", null)]
+    [InlineData(DateSpecificity.Day, "2015-03-02T14:30", null)]
+    public void Dates_must_be_specific_enough(DateSpecificity least, string date, string? expected) =>
+        AssertBothEnds(new() { LeastSpecific = least }, date, expected);
+
+    [Theory]
+    [InlineData(DateSpecificity.Year, "2015", null)]
+    [InlineData(DateSpecificity.Year, "2015-03", "'2015-03' can only have a year.")]
+    [InlineData(DateSpecificity.Month, "2015-03", null)]
+    [InlineData(DateSpecificity.Month, "2015-03-02", "'2015-03-02' can only have a month and year.")]
+    [InlineData(DateSpecificity.Day, "2015-03-02", null)]
+    [InlineData(DateSpecificity.Day, "2015-03-02T14:30Z", "'2015-03-02T14:30Z' can't have a time.")]
+    public void Dates_cannot_be_too_specific(DateSpecificity most, string date, string? expected)
+    {
+        AssertBothEnds(new() { MostSpecific = most }, date, expected);
+
+        // The offset rule would only repeat that times aren't allowed.
+        AssertBothEnds(new() { MostSpecific = most, UtcOffset = UtcOffsetMode.Never }, date, expected);
+    }
+
+    [Theory]
+    [InlineData(UtcOffsetMode.Optional, "2015-03-02T14:30", null)]
+    [InlineData(UtcOffsetMode.Optional, "2015-03-02T14:30+01:00", null)]
+    [InlineData(UtcOffsetMode.Required, "2015-03-02T14:30", "'2015-03-02T14:30' must have a UTC offset.")]
+    [InlineData(UtcOffsetMode.Required, "2015-03-02T14:30Z", null)]
+    [InlineData(UtcOffsetMode.Required, "2015-03-02", null)]
+    [InlineData(UtcOffsetMode.Never, "2015-03-02T14:30", null)]
+    [InlineData(UtcOffsetMode.Never, "2015-03-02T14:30+01:00", "'2015-03-02T14:30+01:00' can't have a UTC offset.")]
+    public void Times_follow_the_offset_setting(UtcOffsetMode mode, string date, string? expected) =>
+        AssertBothEnds(new() { UtcOffset = mode }, date, expected);
+
+    [Fact]
+    public void Approximate_dates_can_be_turned_off()
+    {
+        AssertBothEnds(new() { AllowApproximate = false }, "2015~", "'2015~' can't be approximate.");
+        AssertBothEnds(new() { AllowApproximate = false }, "2015", null);
+    }
+
+    [Fact]
+    public void Ranges_can_be_turned_off()
+    {
+        var settings = new ApproxiDateConfiguration { AllowRanges = false };
+
+        Assert.Empty(Validate("""["2015"]""", settings));
+        Assert.Equal("This must be a single date, not a range.", Assert.Single(Validate("""["2015","2018"]""", settings)).ErrorMessage);
+    }
+
+    [Fact]
+    public void Every_problem_is_reported_once()
+    {
+        var settings = new ApproxiDateConfiguration { LeastSpecific = DateSpecificity.Day, AllowRanges = false, AllowApproximate = false };
+
+        Assert.Equal(
+            ["This must be a single date, not a range.", "'2015~' must include a day.", "'2015~' can't be approximate."],
+            Validate("""["2015~","2015~"]""", settings).Select(result => result.ErrorMessage));
+        Assert.Empty(Validate(null, settings));
+        Assert.Empty(Validate("[]", settings));
+    }
+
+    [Fact]
+    public void Values_the_settings_no_longer_allow_are_kept()
+    {
+        var value = new ContentPropertyData("""["2015~","2018"]""", new ApproxiDateConfiguration { AllowRanges = false, AllowApproximate = false });
+
+        Assert.Equal("""["2015~","2018"]""", _editor.FromEditor(value, null));
+    }
+
+    /// <summary>Checks the date on its own, and at either end of a range with a date that's always allowed.</summary>
+    private void AssertBothEnds(ApproxiDateConfiguration settings, string date, string? expected)
+    {
+        var other = settings.LeastSpecific > DateSpecificity.Year ? "{0}-01-01" : "{0}";
+        string[] values = [$"[\"{date}\"]", $"[\"{date}\",\"{string.Format(other, 2020)}\"]", $"[\"{string.Format(other, 2010)}\",\"{date}\"]"];
+        foreach (var value in values)
+        {
+            Assert.Equal(expected is null ? [] : [expected], Validate(value, settings).Select(result => result.ErrorMessage));
+        }
+    }
+
+    private List<System.ComponentModel.DataAnnotations.ValidationResult> Validate(object? value, ApproxiDateConfiguration? settings = null, bool required = false)
+    {
+        // Umbraco sets this from the Data Type before it validates.
+        _editor.ConfigurationObject = settings;
+        return _editor.Validate(value, required, null, PropertyValidationContext.Empty()).ToList();
+    }
 
     private sealed class TestJsonSerializer : IJsonSerializer
     {

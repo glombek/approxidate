@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Community.ApproxiDate.Localization;
@@ -17,20 +18,13 @@ internal sealed class PackageTranslations(ILocalizedTextService localizedTextSer
         Find("circa", culture, text => text.Contains(Token, StringComparison.Ordinal))
             ?.Replace(Token, PartialFormatOptions.DateToken, StringComparison.Ordinal);
 
-    /// <summary>Gets the message for an error, or the English one if there's no translation.</summary>
-    public string GetMessage(ApproxiDateError error, CultureInfo culture)
-    {
-        var key = error.Kind switch
-        {
-            ApproxiDateErrorKind.NotAList => "notAList",
-            ApproxiDateErrorKind.InvalidDate => "invalidDate",
-            ApproxiDateErrorKind.TooManyDates => "tooManyDates",
-            ApproxiDateErrorKind.EndsBeforeStart => "endsBeforeStart",
-            _ => throw new ArgumentOutOfRangeException(nameof(error)),
-        };
-
-        return Find(key, culture, _ => true)?.Replace(Token, error.Text, StringComparison.Ordinal) ?? error.ToString();
-    }
+    /// <summary>
+    /// Gets the message for an error, or the English one if there's no translation. The key is the error kind's name, e.g.
+    /// <c>invalidDate</c>.
+    /// </summary>
+    public string GetMessage(ApproxiDateError error, CultureInfo culture) =>
+        Find(JsonNamingPolicy.CamelCase.ConvertName(error.Kind.ToString()), culture, _ => true)
+            ?.Replace(Token, error.Text, StringComparison.Ordinal) ?? error.ToString();
 
     /// <summary>Looks in the culture, then its parents, e.g. fr-CA then fr.</summary>
     private string? Find(string key, CultureInfo culture, Func<string, bool> isUsable)

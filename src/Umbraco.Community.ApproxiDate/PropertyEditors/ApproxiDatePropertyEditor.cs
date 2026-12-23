@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PropertyEditors;
 
@@ -14,13 +15,16 @@ public class ApproxiDatePropertyEditor : DataEditor
     /// </summary>
     public const string EditorAlias = "Umbraco.Community.ApproxiDate";
 
+    private readonly IIOHelper _ioHelper;
+
     /// <summary>Creates the property editor.</summary>
-    public ApproxiDatePropertyEditor(IDataValueEditorFactory dataValueEditorFactory)
-        : base(dataValueEditorFactory)
-    {
-    }
+    public ApproxiDatePropertyEditor(IDataValueEditorFactory dataValueEditorFactory, IIOHelper ioHelper)
+        : base(dataValueEditorFactory) => _ioHelper = ioHelper;
 
     /// <inheritdoc />
     protected override IDataValueEditor CreateValueEditor() =>
         DataValueEditorFactory.Create<ApproxiDateDataValueEditor>(Attribute!);
+
+    /// <inheritdoc />
+    protected override IConfigurationEditor CreateConfigurationEditor() => new ApproxiDateConfigurationEditor(_ioHelper);
 }
