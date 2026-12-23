@@ -7,7 +7,7 @@ import { UMB_VALIDATION_EMPTY_LOCALIZATION_KEY, UmbFormControlMixin } from "@umb
 import { type ApproxiDateSettings, readApproxiDateSettings } from "../settings.js";
 import { type DateField, findProblem, isUnfinished, readValue, toValue } from "./date-check.ts";
 import { type ApproxiDateFields, type DateFields, daysInMonth, emptyDate, isBlank, parseValue, readYear, serialiseDate } from "./date-fields.ts";
-import { type DatePart, formatDate, formatOffset, getFieldOrder, getMonthNames, OFFSETS, toTimeInput } from "./date-format.ts";
+import { formatDate, formatOffset, getMonthNames, OFFSETS, toTimeInput } from "./date-format.ts";
 
 type End = "from" | "to";
 type Option = { name: string; value: string; selected: boolean };
@@ -135,7 +135,7 @@ export class ApproxiDatePropertyEditorUiElement
 
   override focus() {
     const problem = this.#problem;
-    this.#focusField(problem?.end ?? "from", problem?.field ?? getFieldOrder(this.localize.lang())[0]);
+    this.#focusField(problem?.end ?? "from", problem?.field ?? "year");
   }
 
   async #focusField(end: End, field: DateField | "addTime") {
@@ -202,14 +202,14 @@ export class ApproxiDatePropertyEditorUiElement
           ${!to && this.settings.allowRanges
             ? this.#renderButton("addEnd", "approxiDate_addEnd", () => {
                 this.#setFields({ ...this._fields, to: emptyDate() });
-                this.#focusField("to", getFieldOrder(this.localize.lang())[0]);
+                this.#focusField("to", "year");
               })
             : nothing}
           ${this.#isEmpty && !to
             ? nothing
             : this.#renderButton("clear", "approxiDate_clear", () => {
                 this.#setFields({ from: emptyDate() });
-                this.#focusField("from", getFieldOrder(this.localize.lang())[0]);
+                this.#focusField("from", "year");
               })}
         </div>
         ${this.#renderText()}
@@ -243,9 +243,8 @@ export class ApproxiDatePropertyEditorUiElement
     const hasError = (field: DateField) =>
       !this.pristine && problem?.field === field && (problem.end ?? "to") === end;
 
-    const parts: Record<DatePart, unknown> = {
-      day: this.#shows(end, "Day") ? this.#renderSelect(end, "day", this.#getDayOptions(date), this.#isRequired("Day"), hasError("day")) : nothing,
-      month: this.#shows(end, "Month") ? this.#renderSelect(end, "month", this.#getMonthOptions(date), this.#isRequired("Month"), hasError("month")) : nothing,
+    // Always year, month, day. Browsers order their date inputs by the computer's regional format, which a page can't read.
+    const parts = {
       year: this.#renderField(
         "approxiDate_year",
         this.#isRequired("Month"),
@@ -259,13 +258,15 @@ export class ApproxiDatePropertyEditorUiElement
           ?error=${hasError("year")}
           @input=${(event: Event) => this.#change(end, { year: (event.target as HTMLInputElement).value })}></uui-input>`,
       ),
+      month: this.#shows(end, "Month") ? this.#renderSelect(end, "month", this.#getMonthOptions(date), this.#isRequired("Month"), hasError("month")) : nothing,
+      day: this.#shows(end, "Day") ? this.#renderSelect(end, "day", this.#getDayOptions(date), this.#isRequired("Day"), hasError("day")) : nothing,
     };
 
     return html`
       <div class="date" role="group" aria-label=${isRange ? label : nothing}>
         ${isRange ? html`<strong aria-hidden="true">${label}</strong>` : nothing}
         <div class="row">
-          ${getFieldOrder(this.localize.lang()).map((part) => parts[part])}
+          ${parts.year} ${parts.month} ${parts.day}
           ${this.settings.mostSpecific === "Day" || this.settings.mostSpecific === "Time" ? this.#renderCalendar(end, date, isFullDate) : nothing}
           ${this.settings.allowApproximate || this._loaded[end]?.approximate || date.approximate
             ? html`<uui-checkbox
@@ -412,9 +413,10 @@ export class ApproxiDatePropertyEditorUiElement
     return isRequired ? `${label} (${this.localize.term("approxiDate_required")})` : label;
   }
 
+  /** A button with an icon shows only that. Its label is still there for screen readers, and as a tooltip. */
   #renderButton(id: string, key: string, onClick: (event: Event) => void, end?: End, icon?: string) {
-    return html`<uui-button id=${id} look=${icon ? "outline" : "default"} compact label=${end ? this.#getLabel(end, key) : this.localize.term(key)} @click=${onClick}>
-      ${icon ? html`<uui-icon name=${icon}></uui-icon>` : nothing} ${this.localize.term(key)}
+    return html`<uui-button id=${id} look=${icon ? "outline" : "default"} compact label=${end ? this.#getLabel(end, key) : this.localize.term(key)} title=${icon ? this.localize.term(key) : nothing} @click=${onClick}>
+      ${icon ? html`<uui-icon name=${icon}></uui-icon>` : this.localize.term(key)}
     </uui-button>`;
   }
 

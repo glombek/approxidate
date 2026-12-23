@@ -6,7 +6,7 @@ An Umbraco property editor for approximate dates: partial dates (`2015`, `March 
 
 ## Entering dates
 
-Editors fill in only the parts of a date they know: a year, a month and year, or a full date with an optional time and UTC offset. "Pick a full date" opens the browser's calendar. The fields follow the order of the editor's backoffice language, and the Data Type settings decide which of them appear.
+Editors fill in only the parts of a date they know: a year, a month and year, or a full date with an optional time and UTC offset. The calendar button opens the browser's own calendar, for picking a full date. The fields are always in the order year, month, day, time, and the Data Type settings decide which of them appear.
 
 A date that's unfinished, such as a day with no month, or that doesn't exist, such as 31 February, can't be published. **It isn't kept in a saved draft either**, and nor is the other end of its range. A message tells the editor what to correct.
 

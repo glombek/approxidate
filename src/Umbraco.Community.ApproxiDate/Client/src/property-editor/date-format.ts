@@ -1,16 +1,6 @@
 import { type DateFields, readYear } from "./date-fields.ts";
 
-export type DatePart = "day" | "month" | "year";
-
 const GREGORIAN = { calendar: "gregory", timeZone: "UTC" } as const;
-
-/** The order a language writes a date in, e.g. month, day, year for US English. */
-export function getFieldOrder(language: string): DatePart[] {
-  return new Intl.DateTimeFormat(language, { ...GREGORIAN, day: "numeric", month: "numeric", year: "numeric" })
-    .formatToParts(0)
-    .map((part) => part.type)
-    .filter((type): type is DatePart => type === "day" || type === "month" || type === "year");
-}
 
 export function getMonthNames(language: string) {
   const format = new Intl.DateTimeFormat(language, { ...GREGORIAN, month: "long" });

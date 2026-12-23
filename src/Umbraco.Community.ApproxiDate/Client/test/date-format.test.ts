@@ -1,17 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseDate } from "../src/property-editor/date-fields.ts";
-import { formatDate, getFieldOrder, getMonthNames, toTimeInput } from "../src/property-editor/date-format.ts";
+import { formatDate, getMonthNames, toTimeInput } from "../src/property-editor/date-format.ts";
 
 const format = (text: string, language = "en-GB") => formatDate(parseDate(text)!, language);
 
-test("fields follow the language", () => {
-  assert.deepEqual(getFieldOrder("en-GB"), ["day", "month", "year"]);
-  assert.deepEqual(getFieldOrder("en-US"), ["month", "day", "year"]);
-  assert.deepEqual(getFieldOrder("ja-JP"), ["year", "month", "day"]);
+test("month names follow the language, but the calendar doesn't", () => {
   assert.equal(getMonthNames("fr-FR")[7], "août");
-  // Persian and Thai have other calendars, but dates are always Gregorian here.
-  assert.equal(getFieldOrder("fa-IR").length, 3);
+  // Thai has another calendar, but dates are always Gregorian here.
   assert.equal(format("2018", "th-TH").includes("2561"), false);
 });
 
