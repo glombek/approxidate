@@ -1,0 +1,37 @@
+﻿@inherits UmbracoViewPage
+@{
+    Layout = "layout.cshtml";
+    var events = Model.ChildrenOfType("event")!.ToLookup(e => e.HasValue("date"));
+    var explorer = Model.FirstChildOfType("explorer");
+}
+<h1>@Model.Name</h1>
+<p class="intro">@Model.Value("intro")</p>
+@if (explorer is not null)
+{
+    <p><a href="@explorer.Url()">@explorer.Name</a></p>
+}
+
+<ol class="timeline">
+    @foreach (var item in events[true].OrderBy(e => e.Value<ApproxiDate>("date")))
+    {
+        <li>
+            <p class="date">@(item.Value<ApproxiDate>("date"))</p>
+            <h2><a href="@item.Url()">@item.Name</a></h2>
+            <p>@item.Value("summary")</p>
+        </li>
+    }
+</ol>
+
+@if (events[false].Any())
+{
+    <h2 class="undated">@Umbraco.GetDictionaryValue("Undated")</h2>
+    <ul class="timeline">
+        @foreach (var item in events[false])
+        {
+            <li>
+                <h3><a href="@item.Url()">@item.Name</a></h3>
+                <p>@item.Value("summary")</p>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,64 @@
+﻿@inherits UmbracoViewPage
+@using System.Globalization
+@{
+    Layout = "layout.cshtml";
+    var date = Model.Value<ApproxiDate>("date");
+    var moments = Model.Value<BlockListModel>("moments");
+}
+<p><a href="@Model.Parent()!.Url()">@Umbraco.GetDictionaryValue("AllEvents")</a></p>
+<h1>@Model.Name</h1>
+<p class="date">@(date?.ToString() ?? Umbraco.GetDictionaryValue("Undated"))</p>
+<p class="intro">@Model.Value("summary")</p>
+
+@if (moments is { Count: > 0 })
+{
+    <h2>@Umbraco.GetDictionaryValue("KeyMoments")</h2>
+    <dl class="moments">
+        @foreach (var moment in moments.Select(b => b.Content).OrderBy(m => m.Value<ApproxiDate>("date")))
+        {
+            <div>
+                <dt class="date">@(moment.Value<ApproxiDate>("date"))</dt>
+                <dd>@moment.Value("title")</dd>
+            </div>
+        }
+    </dl>
+}
+
+<h2>@Umbraco.GetDictionaryValue("AboutDate")</h2>
+<p>@Model.Value("dateNote")</p>
+
+@if (date is not null)
+{
+    <table>
+        <caption>@Umbraco.GetDictionaryValue("Formats")</caption>
+        <thead>
+            <tr>
+                <th scope="col">@Umbraco.GetDictionaryValue("Format")</th>
+                <th scope="col">@Umbraco.GetDictionaryValue("Result")</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">@Umbraco.GetDictionaryValue("Default")</th>
+                <td>@date.ToString()</td>
+            </tr>
+            @foreach (var format in new[] { "d", "D", "dd/MM/yyyy", "MMM yyyy", "O" })
+            {
+                <tr>
+                    <th scope="row"><code>@format</code></th>
+                    <td>@date.ToString(format)</td>
+                </tr>
+            }
+            <tr>
+                <th scope="row">@Umbraco.GetDictionaryValue("StartDate") <code>GetStartDate()</code></th>
+                <td>@date.GetStartDate().ToString("D", CultureInfo.CurrentCulture)</td>
+            </tr>
+            <tr>
+                <th scope="row">@Umbraco.GetDictionaryValue("EndDate") <code>GetEndDate()</code></th>
+                <td>@date.GetEndDate().ToString("D", CultureInfo.CurrentCulture)</td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+<p>@Umbraco.GetDictionaryValue("Source") <a href="@Model.Value("sourceUrl")">@Model.Value("sourceName")</a></p>
