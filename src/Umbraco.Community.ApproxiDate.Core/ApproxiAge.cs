@@ -21,24 +21,22 @@ public readonly record struct ApproxiAge(int MinYears, int MaxYears, int MinMont
 
     /// <summary>The age as text for people, e.g. "8 years", "about 7–8 years" or "18 months".</summary>
     /// <param name="formatProvider">
-    /// The culture, or <c>null</c> for the current one. The words come from the package's translations, or are in English.
+    /// The culture, or <c>null</c> for the current one. The words come from the package's translations for it, or are in
+    /// English. Any other provider formats the numbers, and the words are in the current culture.
     /// </param>
     public string ToString(IFormatProvider? formatProvider) => ToString(formatProvider, AgeFormatOptions.Default);
 
     /// <inheritdoc cref="ToString(IFormatProvider)" />
     /// <param name="formatProvider">
-    /// The culture, or <c>null</c> for the current one. The words come from the package's translations, or are in English.
+    /// The culture, or <c>null</c> for the current one. The words come from the package's translations for it, or are in
+    /// English. Any other provider formats the numbers, and the words are in the current culture.
     /// </param>
     /// <param name="options">The words to use, and when to show months.</param>
     public string ToString(IFormatProvider? formatProvider, AgeFormatOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var culture = formatProvider switch
-        {
-            null => CultureInfo.CurrentCulture,
-            CultureInfo info => info,
-            _ => CultureInfo.InvariantCulture,
-        };
+        // The words need a language, which a provider such as a NumberFormatInfo doesn't have.
+        var culture = formatProvider as CultureInfo ?? CultureInfo.CurrentCulture;
 
         var inMonths = MaxMonths < 12 * options.MonthsUnder;
         var (min, max) = inMonths ? (MinMonths, MaxMonths) : (MinYears, MaxYears);

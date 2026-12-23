@@ -51,6 +51,24 @@ public class AgeTests
     }
 
     [Fact]
+    public void The_words_are_in_the_current_culture_for_other_providers()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            AgeFormatOptions.FindFormat = (language, key) => language.Name == "fr-FR" && key == "ageYears" ? "{0} ans" : null;
+            Assert.Equal("7–8 ans", new ApproxiAge(7, 8, 95, 107, false).ToString(NumberFormatInfo.InvariantInfo));
+            Assert.Equal("7–8 years", new ApproxiAge(7, 8, 95, 107, false).ToString(British));
+        }
+        finally
+        {
+            AgeFormatOptions.FindFormat = null;
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
     public void Works_in_interpolated_strings()
     {
         var age = new ApproxiAge(7, 8, 95, 107, false);

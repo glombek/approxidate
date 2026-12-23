@@ -100,7 +100,7 @@ The words come from the package's [translations](#translations), so they can be 
 
 ## Headless front ends
 
-[`src/approxidate-js`](src/approxidate-js) is a small npm package, `@glombek/approxidate`, that formats a value from the Delivery API with the browser's own date formats (`Intl`) and works out ages. It has no dependencies. It isn't published to npm: install it from a clone of this repository, which builds it:
+[`src/approxidate-js`](src/approxidate-js) is a small npm package, `@glombek/approxidate`, that formats a value from the Delivery API with the browser's own date formats (`Intl`) and works out ages. It has no dependencies. It isn't published to npm: install it from a clone of this repository. The built files are in the repository, so nothing needs building first:
 
 ```sh
 npm install ../approxidate/src/approxidate-js
@@ -178,13 +178,14 @@ npm run build    # or: npm run watch
 npm test
 ```
 
-The package for headless front ends has its own tests. `npm ci` also builds it, into `dist`:
+The package for headless front ends has its own tests. Its built files in `dist` are committed, so after changing `approxidate.ts`, run `npm run build` and commit `dist` too. CI checks that it matches a fresh build.
 
 ```sh
 cd src/approxidate-js
 npm ci
+npm run build
 npm run typecheck
-npm test
+npm test   # also tests the built package, through its exports and types
 ```
 
 Then, from the repository root:

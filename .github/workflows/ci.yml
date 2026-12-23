@@ -40,6 +40,8 @@ jobs:
         working-directory: ${{ env.JS }}
         run: |
           npm ci
+          # dist is committed, so the package installs without a build. It must match a fresh one.
+          npm run check-dist
           npm run typecheck
           npm test
 

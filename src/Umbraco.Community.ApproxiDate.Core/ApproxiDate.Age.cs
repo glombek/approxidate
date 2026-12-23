@@ -21,9 +21,10 @@ public sealed partial record ApproxiDate
         return new ApproxiAge(youngest / 12, oldest / 12, youngest, oldest, From.IsApproximate || To?.IsApproximate == true);
     }
 
+    // As in AddMonths, a month from a day the next month doesn't have is its last day: 31 January to 28 February is a month.
     private static int MonthsBetween(DateOnly born, DateOnly today)
     {
         var months = ((today.Year - born.Year) * 12) + today.Month - born.Month;
-        return today.Day < born.Day ? months - 1 : months;
+        return today.Day < Math.Min(born.Day, DateTime.DaysInMonth(today.Year, today.Month)) ? months - 1 : months;
     }
 }

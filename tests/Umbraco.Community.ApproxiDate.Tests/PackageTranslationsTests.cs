@@ -84,23 +84,29 @@ public class PackageTranslationsTests
     [Theory]
     [InlineData("en-US", "ageYears", "{0} years")]
     [InlineData("en-US", "ageApproximate", "about {0}")]
-    [InlineData("fr-CA", "ageYears", "{0} ans")]
-    [InlineData("fr-CA", "ageYear", "{0} year")] // Umbraco's English, for a key the language doesn't have
-    [InlineData("de-DE", "ageYears", null)] // Would lose the number
-    [InlineData("es-ES", "ageYears", null)]
-    public void Finds_the_closest_usable_age_format(string culture, string key, string? expected)
+    [InlineData("fr-CA", "ageYear", "{0} an")]
+    [InlineData("fr-CA", "ageApproximate", "environ {0}")]
+    [InlineData("it-IT", "ageYears", "{0} years")] // Has only some of the words, so none of them are used
+    [InlineData("it-IT", "ageYear", "{0} year")]
+    [InlineData("de-DE", "ageMonths", "{0} months")] // One of its words would lose the number
+    [InlineData("es-ES", "ageYears", "{0} years")]
+    public void Finds_a_whole_set_of_age_words(string culture, string key, string expected)
     {
         var translations = new PackageTranslations(new LocalizedTextService(
             new Dictionary<CultureInfo, Lazy<XDocument>>
             {
                 [CultureInfo.GetCultureInfo("en-US")] = new(() => XDocument.Load(Path.Combine(AppContext.BaseDirectory, "en.xml"))),
-                [CultureInfo.GetCultureInfo("fr")] = new(() => XDocument.Parse("""<language><area alias="approxiDate"><key alias="ageYears">%0% ans</key></area></language>""")),
-                [CultureInfo.GetCultureInfo("de-DE")] = new(() => XDocument.Parse("""<language><area alias="approxiDate"><key alias="ageYears">Jahre</key></area></language>""")),
+                [CultureInfo.GetCultureInfo("fr")] = AgeWords("%0% an", "%0% ans", "%0% mois", "%0% mois", "environ %0%"),
+                [CultureInfo.GetCultureInfo("it-IT")] = new(() => XDocument.Parse("""<language><area alias="approxiDate"><key alias="ageYears">%0% anni</key></area></language>""")),
+                [CultureInfo.GetCultureInfo("de-DE")] = AgeWords("%0% Jahr", "Jahre", "%0% Monat", "%0% Monate", "etwa %0%"),
             },
             NullLogger<LocalizedTextService>.Instance));
 
         Assert.Equal(expected, translations.FindAgeFormat(CultureInfo.GetCultureInfo(culture), key));
     }
+
+    private static Lazy<XDocument> AgeWords(string year, string years, string month, string months, string approximate) =>
+        new(() => XDocument.Parse($"""<language><area alias="approxiDate"><key alias="ageYear">{year}</key><key alias="ageYears">{years}</key><key alias="ageMonth">{month}</key><key alias="ageMonths">{months}</key><key alias="ageApproximate">{approximate}</key></area></language>"""));
 
     [Fact]
     public void The_shipped_age_text_matches_the_built_in_English()
@@ -119,9 +125,12 @@ public class PackageTranslationsTests
         {
             foreach (var monthsUnder in new[] { 0, 2 })
             {
-                Assert.Equal(
-                    age.ToString(CultureInfo.InvariantCulture, new AgeFormatOptions { MonthsUnder = monthsUnder }),
-                    age.ToString(CultureInfo.InvariantCulture, options with { MonthsUnder = monthsUnder }));
+                foreach (var culture in new[] { CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo("en-GB"), CultureInfo.GetCultureInfo("ar-EG") })
+                {
+                    Assert.Equal(
+                        age.ToString(culture, new AgeFormatOptions { MonthsUnder = monthsUnder }),
+                        age.ToString(culture, options with { MonthsUnder = monthsUnder }));
+                }
             }
         }
     }

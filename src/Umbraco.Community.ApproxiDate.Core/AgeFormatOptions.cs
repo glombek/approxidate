@@ -5,7 +5,7 @@ namespace Umbraco.Community.ApproxiDate;
 /// <summary>Options for writing an <see cref="ApproxiAge"/> as text.</summary>
 /// <remarks>
 /// Each text has <c>{0}</c> for the number, which can be a range such as "7–8". Any that aren't set come from the
-/// package's translations for the culture, or are in English.
+/// package's translations for the culture, or are in English if the culture doesn't have all of them.
 /// </remarks>
 public sealed record AgeFormatOptions
 {
@@ -14,6 +14,9 @@ public sealed record AgeFormatOptions
     internal const string Month = "ageMonth";
     internal const string Months = "ageMonths";
     internal const string Approximate = "ageApproximate";
+
+    /// <summary>The keys of all the words, which are translated together.</summary>
+    internal static readonly string[] Keys = [Year, Years, Month, Months, Approximate];
 
     private static readonly Dictionary<string, string> English = new()
     {

@@ -92,6 +92,10 @@ const intlCases: [value: string[], locale: string, expected: string][] = [
   // ICU's calendars other than the Gregorian one switch to the Julian calendar before 15 October 1582, which would change
   // the day, so earlier dates are always Gregorian.
   [['1000-03-01'], 'th-TH', '1 มีนาคม 1000'],
+  // The calendar is chosen once, from the start, so a range doesn't change calendar part way.
+  [['1582', '1583'], 'th-TH', '1582–1583'],
+  [['1582-12-31', '1583-01-01'], 'th-TH', '31 ธันวาคม 1582 – 1 มกราคม 1583'],
+  [['1583', '1584'], 'th-TH', 'พ.ศ. 2126–2127'],
 ];
 
 test('follows Intl where .NET differs', () => {

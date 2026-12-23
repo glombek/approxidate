@@ -209,25 +209,21 @@ function createFormats(locale: string | undefined, calendar: string) {
  * The formats for a language, in its own calendar if that has the Gregorian months. Dates are Gregorian, and "March
  * 2018" isn't any one month of a calendar such as the Hijri one, so those languages get the Gregorian calendar.
  */
-function getFormats(locale: string | undefined) {
+function getFormats(locale: string | undefined, from: DateParts) {
   const own = new Intl.DateTimeFormat(locale).resolvedOptions().calendar;
-  const gregorian = createFormats(locale, 'gregory');
-  const local = own !== 'gregory' && SAME_MONTHS.has(own) ? createFormats(locale, own) : gregorian;
-  return {
-    // ICU's other calendars use the Julian calendar before October 1582, which would change the day.
-    get: (date: DateParts) => (date.year > 1582 ? local : gregorian),
-  };
+  // ICU's other calendars use the Julian calendar before October 1582, which would change the day. The calendar is chosen
+  // for the whole value, so a range doesn't switch calendars part way.
+  return createFormats(locale, SAME_MONTHS.has(own) && from.year > 1582 ? own : 'gregory');
 }
 
-type Formats = ReturnType<typeof getFormats>;
+type Formats = ReturnType<typeof createFormats>;
 
 /** The text of a date, in parts. A time comes after the date. */
 function toParts(date: DateParts, formats: Formats): Intl.DateTimeFormatPart[] {
   const moment = toDate(date);
-  const format = formats.get(date);
-  const dateParts = format[date.specificity === 'time' ? 'day' : date.specificity].formatToParts(moment);
+  const dateParts = formats[date.specificity === 'time' ? 'day' : date.specificity].formatToParts(moment);
   return date.specificity === 'time'
-    ? [...dateParts, { type: 'literal', value: ' ' }, ...format.time.formatToParts(moment)]
+    ? [...dateParts, { type: 'literal', value: ' ' }, ...formats.time.formatToParts(moment)]
     : dateParts;
 }
 
@@ -363,7 +359,7 @@ function formatShortRange(from: DateParts, to: DateParts, formats: Formats): str
  */
 export function formatApproxiDate(value: ApproxiDateInput, locale?: string, options: FormatOptions = {}): string {
   const [from, to] = parse(value);
-  const formats = getFormats(locale);
+  const formats = getFormats(locale, from);
   const fromText = formatPart(from, formats, options);
   if (!to) {
     return fromText;
@@ -394,10 +390,13 @@ function parseToday(today: Date | string | undefined) {
 
 type Day = { year: number; month: number; day: number };
 
-/** Whole months from one day to another. */
+/**
+ * Whole months from one day to another. As in .NET's AddMonths, a month from a day the next month doesn't have is its last
+ * day: someone born on 31 January is a month old on 28 February.
+ */
 function monthsBetween(born: Day, today: Day) {
   const months = (today.year - born.year) * 12 + today.month - born.month;
-  return today.day < born.day ? months - 1 : months;
+  return today.day < Math.min(born.day, daysInMonth(today.year, today.month)) ? months - 1 : months;
 }
 
 /**
@@ -430,8 +429,8 @@ export function getAge(value: ApproxiDateInput, options: AgeOptions = {}): Age |
 }
 
 /**
- * Writes an age for people: "8 years", "7–8 years", "about 8 years", or "15–18 months" for a young age. The numbers and units are in the given language. The word for "about" isn't, so set `approximate` for other
- * languages.
+ * Writes an age for people: "8 years", "7–8 years", "about 8 years", or "15–18 months" for a young age. The numbers and
+ * units are in the given language. The word for "about" isn't, so set `approximate` for other languages.
  *
  * @param value A value from the Delivery API, or as it's stored.
  * @param locale The language, such as `en-GB`. Defaults to the browser's.
