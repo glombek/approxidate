@@ -53,6 +53,27 @@ In C#, read them with `propertyType.DataType.ConfigurationAs<ApproxiDateConfigur
 
 A range shows the parts its dates share only once, unless either date is approximate or you ask for a format.
 
+### Ages
+
+`GetAge` works out how old something is, such as an animal born on the date, as a range of whole years and months. A date is only counted as precisely as it's known, so something born in 2018 is 8 all through 2026, and a range gives the ages from its end to its start.
+
+```cshtml
+@if (Model.DateOfBirth?.GetAge(DateOnly.FromDateTime(DateTime.Today)) is { } age)
+{
+    <dd>@(age.IsApproximate ? "about " : "")@(age.IsExact ? $"{age.MaxYears}" : $"{age.MinYears}–{age.MaxYears}") years</dd>
+}
+```
+
+| Stored value | Age on 23 December 2026 | `MinYears`–`MaxYears` | `MinMonths`–`MaxMonths` | `IsApproximate` |
+|---|---|---|---|---|
+| `["2018"]` | 8 years | 8–8 | `null` | `false` |
+| `["2018~","2019"]` | about 7–8 years | 7–8 | `null` | `true` |
+| `["2018-12-24"]` | 7 years | 7–7 | 95–95 | `false` |
+| `["2025-06"]` | 18 months | 1–1 | 18–18 | `false` |
+| `["2027"]` | Not born yet | `GetAge` returns `null` | | |
+
+The months are `null` unless the month of both dates is known.
+
 ## Delivery API
 
 "c. May 1680 – 1681" is returned as:
@@ -71,6 +92,33 @@ A range shows the parts its dates share only once, unless either date is approxi
 - `specificity` is `year`, `month`, `day` or `time`.
 - `start` and `end` are the first and last days covered, for sorting or placing on a timeline. Approximate dates aren't widened.
 - `formatted` is in the requested language.
+
+## Headless front ends
+
+[`approxidate.ts`](src/approxidate-js/approxidate.ts) formats a value from the Delivery API in the browser's language, or any other, and works out ages. It has no dependencies, so copy it into your front end. It gives the same text as the .NET package: both are checked against the cases in [`tests/shared`](tests/shared).
+
+```ts
+import { formatAge, formatApproxiDate } from './approxidate.ts';
+
+formatApproxiDate(content.properties.eventDate, 'en-US'); // "July 25–27, 2020"
+formatApproxiDate(['1680-05~', '1681'], 'en-GB');           // "c. May 1680 – 1681", from a stored value
+formatAge(animal.properties.dateOfBirth, 'en-GB');          // "about 7–8 years"
+```
+
+| Value | `formatApproxiDate(value, 'en-GB')` | `formatApproxiDate(value, 'en-US')` | `formatAge(value, 'en-GB')` on 23 December 2026 |
+|---|---|---|---|
+| `["2015","2016"]` | 2015–2016 | 2015–2016 | 10–11 years |
+| `["2018-03","2018-08"]` | March–August 2018 | March–August 2018 | 8 years |
+| `["2012-08"]` | August 2012 | August 2012 | 14 years |
+| `["2020-07-25"]` | 25 July 2020 | July 25, 2020 | 6 years |
+| `["2020-07-25T14:30","2020-07-25T16:00"]` | 25 July 2020 14:30–16:00 | July 25, 2020 2:30 PM – 4:00 PM | 6 years |
+| `["2018~","2019"]` | c. 2018 – 2019 | c. 2018 – 2019 | about 7–8 years |
+| `["2025-06"]` | June 2025 | June 2025 | 18 months |
+
+- The value can be the Delivery API's object or the stored array. Only `from.value`, `from.approximate` and the same for `to` are read.
+- `formatApproxiDate(value, locale, { approximate: 'vers {0}', approximateDay: 'vers le {0}' })` changes the circa text, which is "c. {0}" by default.
+- `formatAge(value, locale, { today, approximate: 'environ {0}', monthsUnder: 2 })`: the numbers and units are in the language, but "about" has to be set for languages other than English. Ages under `monthsUnder` years are in months, if the month is known. `getAge` gives the numbers instead, as the .NET `GetAge` does.
+- In Arabic and Thai, .NET adds the era ("م", "พ.ศ.") to some dates and the browser doesn't.
 
 ## Translations
 
@@ -111,6 +159,15 @@ npm run build    # or: npm run watch
 npm test
 ```
 
+The TypeScript formatter for headless front ends has its own tests:
+
+```sh
+cd src/approxidate-js
+npm ci
+npm run typecheck
+npm test
+```
+
 Then, from the repository root:
 
 ```sh
@@ -147,7 +204,9 @@ Changes you make in the backoffice aren't written back to the uSync files. To st
 |---|---|
 | `src/Umbraco.Community.ApproxiDate.Core` | The date model, with no Umbraco dependency |
 | `src/Umbraco.Community.ApproxiDate` | The Umbraco package, with its backoffice client in `Client` |
+| `src/approxidate-js` | The TypeScript formatter and age helper for headless front ends |
 | `tests/Umbraco.Community.ApproxiDate.Tests` | Unit tests |
+| `tests/shared` | Cases that both the .NET and TypeScript tests check |
 | `demo/Umbraco.Community.ApproxiDate.Demo` | A demo site for trying the package |
 
 ## Licence
