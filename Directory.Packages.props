@@ -6,19 +6,23 @@
   <!--
     UmbracoMinimumVersion: the oldest version the package supports on each framework, and what it compiles against.
     UmbracoDemoVersion: what the demo site runs. Override with -p:UmbracoDemoVersion=x.y.z to try another version.
+    USyncDemoVersion: seeds the demo site. Each uSync major version only supports the matching Umbraco.
   -->
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <UmbracoMinimumVersion>17.0.0</UmbracoMinimumVersion>
     <UmbracoDemoVersion Condition="'$(UmbracoDemoVersion)' == ''">17.9.0</UmbracoDemoVersion>
+    <USyncDemoVersion>17.6.5</USyncDemoVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <UmbracoMinimumVersion>19.0.0</UmbracoMinimumVersion>
     <UmbracoDemoVersion Condition="'$(UmbracoDemoVersion)' == ''">19.0.0</UmbracoDemoVersion>
+    <USyncDemoVersion>19.0.1</USyncDemoVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageVersion Include="Umbraco.Cms" Version="$(UmbracoDemoVersion)" />
     <PackageVersion Include="Umbraco.Cms.Core" Version="$(UmbracoMinimumVersion)" />
+    <PackageVersion Include="uSync" Version="$(USyncDemoVersion)" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

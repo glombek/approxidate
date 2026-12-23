@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<language alias="fr" intName="French" localName="français" lcid="" culture="fr-FR">
+  <area alias="approxiDate">
+    <key alias="circa">vers %0%</key>
+    <key alias="circaDay">vers le %0%</key>
+    <key alias="notAList">La valeur doit être une liste de dates.</key>
+    <key alias="invalidDate">« %0% » n'est pas une date valide.</key>
+    <key alias="tooManyDates">Une période ne peut avoir qu'un début et une fin.</key>
+    <key alias="endsBeforeStart">La fin d'une période ne peut pas précéder son début.</key>
+  </area>
+</language>

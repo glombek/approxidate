@@ -1,0 +1,15 @@
+﻿@inherits UmbracoViewPage
+@using System.Globalization
+@{
+    Layout = "layout.cshtml";
+}
+@section Scripts {
+    <script type="module" src="/js/timeline.js"></script>
+}
+<h1>@Model.Name</h1>
+<p class="intro">@Model.Value("intro")</p>
+<div id="explorer" data-culture="@CultureInfo.CurrentUICulture.Name">
+    <noscript>
+        <p><a href="@Model.Parent()!.Url()">@Umbraco.GetDictionaryValue("AllEvents")</a></p>
+    </noscript>
+</div>
